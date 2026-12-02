@@ -380,10 +380,9 @@ class Forecaster:
                     "p90": quantiles["p90"],
                 }
             )
-            planning_units = (
-                (1.0 - PLANNING_P90_BLEND) * quantiles["p50"]
-                + PLANNING_P90_BLEND * quantiles["p90"]
-            )
+            planning_units = (1.0 - PLANNING_P90_BLEND) * quantiles[
+                "p50"
+            ] + PLANNING_P90_BLEND * quantiles["p90"]
             history = self._append_synthetic_day(history, next_date, planning_units)
         return points
 

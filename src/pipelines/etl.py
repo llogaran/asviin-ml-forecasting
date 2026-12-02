@@ -243,9 +243,7 @@ def _build(raw_dir: Path) -> tuple[pd.DataFrame, dict[str, object]]:
     daily = daily.sort_values(SERIES_COLUMNS + ["date"], kind="stable").reset_index(drop=True)
 
     daily["stock_on_hand"] = daily.groupby(SERIES_COLUMNS, sort=False)["stock_on_hand"].ffill()
-    daily["stock_on_hand"] = pd.to_numeric(
-        daily["stock_on_hand"], errors="coerce"
-    ).fillna(0.0)
+    daily["stock_on_hand"] = pd.to_numeric(daily["stock_on_hand"], errors="coerce").fillna(0.0)
 
     for column in SUM_COLUMNS:
         daily[column] = pd.to_numeric(daily[column], errors="coerce").fillna(0.0)

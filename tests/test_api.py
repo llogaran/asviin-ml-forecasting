@@ -119,9 +119,7 @@ def _forecast_payload(sample: SimpleNamespace, horizon_days: int = 7) -> dict[st
     }
 
 
-def _recommendation_payload(
-    sample: SimpleNamespace, horizon_days: int = 14
-) -> dict[str, object]:
+def _recommendation_payload(sample: SimpleNamespace, horizon_days: int = 14) -> dict[str, object]:
     return {
         "product_id": sample.product_id,
         "branch_id": sample.branch_id,
@@ -144,6 +142,8 @@ def test_api_key_required_on_every_other_endpoint(
     service: ForecastService, sample: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("MLFC_API_KEY", "test-secret")
+    # CORS must be explicitly configured for the preflight assertion below.
+    monkeypatch.setenv("MLFC_CORS_ORIGINS", "http://localhost:5173")
     client = TestClient(create_app(service))
 
     for path in ("/ready", "/model", "/products", "/metrics"):
@@ -249,9 +249,7 @@ def test_products_catalog_and_filter(client: TestClient, sample: SimpleNamespace
     assert client.get("/products", params={"q": "zzz-no-such-product"}).json()["count"] == 0
 
 
-def test_unknown_product_or_branch_returns_404(
-    client: TestClient, sample: SimpleNamespace
-) -> None:
+def test_unknown_product_or_branch_returns_404(client: TestClient, sample: SimpleNamespace) -> None:
     unknown_product = client.post(
         "/forecast",
         json={
@@ -404,6 +402,7 @@ def test_metrics_counters_increment(client: TestClient, sample: SimpleNamespace)
     assert counters["uptime_seconds"] >= initial["uptime_seconds"]
 
 
-def test_cors_default_allows_any_origin(client: TestClient) -> None:
+def test_cors_disabled_by_default(client: TestClient) -> None:
+    """No wildcard CORS: the middleware is only added with an explicit allow-list."""
     response = client.get("/health", headers={"Origin": "http://localhost:5173"})
-    assert response.headers["access-control-allow-origin"] == "*"
+    assert "access-control-allow-origin" not in response.headers

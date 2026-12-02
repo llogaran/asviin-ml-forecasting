@@ -22,6 +22,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.data_contracts.validation import BUSINESS_ID_PATTERN
+from src.diagnosis.models import DiagnosisRecommendation
+
 #: JSON schema example reused by the two inference endpoints' request models.
 _EXAMPLE_PRODUCT_ID = "P-001"
 _EXAMPLE_BRANCH_ID = "B-01"
@@ -198,3 +201,146 @@ class ErrorResponse(BaseModel):
     """Standard FastAPI error body used by 401/404/422/503 responses."""
 
     detail: str
+
+
+# --------------------------------------------------------------------------
+# M9/M9.1: CSV onboarding, diagnosis and the chat agent (/api/v1).
+# --------------------------------------------------------------------------
+_EXAMPLE_BUSINESS_ID = "mi-negocio"
+_EXAMPLE_BUSINESS_NAME = "Ferretería Demo"
+
+
+class IngestMapping(BaseModel):
+    """Column mapping: canonical field -> column header in the client CSV."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    date: str = Field(min_length=1, description="Column with the sale date.")
+    product_id: str = Field(min_length=1, description="Column with the SKU / product id.")
+    branch_id: str = Field(min_length=1, description="Column with the branch/sucursal id.")
+    units_sold: str = Field(min_length=1, description="Column with the units sold.")
+    stock_on_hand: str | None = Field(
+        default=None, description="Optional column with the closing stock."
+    )
+    unit_price_mxn: str | None = Field(default=None, description="Optional column with unit price.")
+    unit_cost_mxn: str | None = Field(default=None, description="Optional column with unit cost.")
+    category: str | None = Field(default=None, description="Optional product category column.")
+    lead_time_days: str | None = Field(
+        default=None, description="Optional supplier lead time column."
+    )
+    product_name: str | None = Field(
+        default=None, description="Optional product name column (richer reports)."
+    )
+
+
+class IngestRequest(BaseModel):
+    """Body of ``POST /api/v1/ingest`` (the onboarding wizard's last step)."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "business_id": _EXAMPLE_BUSINESS_ID,
+                "business_name": _EXAMPLE_BUSINESS_NAME,
+                "csv": "Fecha,Sucursal,SKU,Cantidad\n2026-09-01,CENTRO,SKU-1,2",
+                "mapping": {
+                    "date": "Fecha",
+                    "branch_id": "Sucursal",
+                    "product_id": "SKU",
+                    "units_sold": "Cantidad",
+                },
+            }
+        },
+    )
+
+    business_id: str = Field(
+        min_length=1,
+        max_length=64,
+        pattern=BUSINESS_ID_PATTERN.pattern,
+        description="Tenant id; letters, digits, '-' and '_' only (it names a directory).",
+    )
+    business_name: str = Field(
+        min_length=1, max_length=120, description="Commercial name used in reports."
+    )
+    csv: str = Field(min_length=1, description="Raw CSV text, with a header row.")
+    mapping: IngestMapping
+
+
+class IngestRowError(BaseModel):
+    """One skipped CSV row: source line number and reason (Spanish)."""
+
+    line: int
+    error: str
+
+
+class IngestResponse(BaseModel):
+    """Result of ``POST /api/v1/ingest``."""
+
+    business_id: str
+    business_name: str
+    rows_received: int = Field(ge=0)
+    rows_ingested: int = Field(ge=0)
+    rows_skipped: int = Field(ge=0)
+    errors: list[IngestRowError] = Field(default_factory=list)
+    product_count: int = Field(ge=0)
+    branch_count: int = Field(ge=0)
+    date_start: str
+    date_end: str
+
+
+class DiagnosisRecommendationsResponse(BaseModel):
+    """Envelope of ``GET /api/v1/diagnosis/recommendations``."""
+
+    business_id: str
+    count: int = Field(ge=0)
+    recommendations: list[DiagnosisRecommendation]
+
+
+class DiagnosisPdfRequest(BaseModel):
+    """Body of ``POST /api/v1/diagnosis/pdf``."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "businessId": _EXAMPLE_BUSINESS_ID,
+                "businessName": _EXAMPLE_BUSINESS_NAME,
+                "dateRange": {"start": "2026-01-01", "end": "2026-11-30"},
+            }
+        },
+    )
+
+    business_id: str | None = Field(
+        default=None,
+        alias="businessId",
+        pattern=BUSINESS_ID_PATTERN.pattern,
+        description="Tenant id or `demo`; when absent the bundled demo panel is used.",
+    )
+    business_name: str | None = Field(
+        default=None, alias="businessName", max_length=120, description="Display name override."
+    )
+    date_range: dict[str, str] | None = Field(
+        default=None,
+        alias="dateRange",
+        description="Optional `{start, end}` ISO dates limiting the analysis window.",
+    )
+
+
+class AgentChatRequest(BaseModel):
+    """Body of ``POST /api/v1/agent/chat``."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={"example": {"question": "¿Cuánto debo pedir del Martillo en CENTRO?"}},
+    )
+
+    question: str = Field(min_length=1, max_length=500)
+
+
+class AgentChatResponse(BaseModel):
+    """Response of ``POST /api/v1/agent/chat`` (M7 assistant over HTTP)."""
+
+    answer: str
+    mode: str = Field(description="`offline`, `llm` or `offline_fallback`.")
+    tool_calls: list[dict[str, Any]] = Field(default_factory=list)
+    data: dict[str, Any] | None = Field(default=None, description="Raw forecaster payload.")

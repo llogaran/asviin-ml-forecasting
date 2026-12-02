@@ -204,9 +204,7 @@ def test_cli_smoke_stable_and_injected(tmp_path: Path) -> None:
     assert stable_report["status"] != "drift"
 
     injected_out = tmp_path / "injected.json"
-    injected = _run_cli(
-        "--data", str(data_path), "--out", str(injected_out), "--inject-drift"
-    )
+    injected = _run_cli("--data", str(data_path), "--out", str(injected_out), "--inject-drift")
     assert injected.returncode == 0, injected.stderr
     injected_report = json.loads(injected_out.read_text(encoding="utf-8"))
     assert injected_report["inject_drift"] is True

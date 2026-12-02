@@ -44,7 +44,9 @@ class ModelUnavailableError(RuntimeError):
 def _fold(value: str) -> str:
     """Lowercase and strip accents so `materia prima` matches `Matería Prima`."""
     decomposed = unicodedata.normalize("NFKD", value)
-    return "".join(char for char in decomposed if not unicodedata.combining(char)).casefold().strip()
+    return (
+        "".join(char for char in decomposed if not unicodedata.combining(char)).casefold().strip()
+    )
 
 
 class ForecastService:
@@ -107,8 +109,7 @@ class ForecastService:
             product
             for product in products
             if any(
-                needle in _fold(str(product.get(field, "")))
-                for field in SEARCHABLE_PRODUCT_FIELDS
+                needle in _fold(str(product.get(field, ""))) for field in SEARCHABLE_PRODUCT_FIELDS
             )
         ]
 
@@ -131,3 +132,7 @@ class ForecastService:
     def model_info(self) -> dict[str, Any]:
         """Return registry metadata for the loaded champion model."""
         return self._forecaster_or_raise().model_info()
+
+    def forecaster(self) -> Forecaster:
+        """Return the loaded forecaster (used by the chat-agent endpoint)."""
+        return self._forecaster_or_raise()

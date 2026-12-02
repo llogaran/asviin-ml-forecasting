@@ -137,7 +137,8 @@ def _reference_edges(reference: np.ndarray, bins: int) -> np.ndarray:
 
 
 def population_stability_index(
-    reference: Sequence[float] | np.ndarray, current: Sequence[float] | np.ndarray,
+    reference: Sequence[float] | np.ndarray,
+    current: Sequence[float] | np.ndarray,
     bins: int = PSI_BINS,
 ) -> float:
     """Compute PSI of ``current`` against 10 quantile bins learned on ``reference``.
@@ -197,9 +198,7 @@ def _compare_feature(reference: pd.Series, current: pd.Series, name: str) -> dic
         raise ValueError(f"Feature '{name}' has no finite numeric values in the current frame")
 
     psi_value = population_stability_index(ref_values, cur_values)
-    ks_result = stats.ks_2samp(
-        ref_values, cur_values, alternative="two-sided", method="asymp"
-    )
+    ks_result = stats.ks_2samp(ref_values, cur_values, alternative="two-sided", method="asymp")
     ks_pvalue = float(ks_result.pvalue)
     if not np.isfinite(ks_pvalue):
         ks_pvalue = 1.0
@@ -349,9 +348,7 @@ def chronological_split(
     normalized = parsed.dt.normalize()
     unique_dates = np.sort(normalized.unique())
     if unique_dates.size < 2:
-        raise ValueError(
-            f"need at least 2 distinct dates to split, got {unique_dates.size}"
-        )
+        raise ValueError(f"need at least 2 distinct dates to split, got {unique_dates.size}")
 
     cut = int(unique_dates.size * reference_fraction)
     cut = min(max(cut, 1), unique_dates.size - 1)
@@ -392,9 +389,7 @@ def seasonal_split(
     reference_end = end - pd.DateOffset(days=lag_days)
     reference_start = reference_end - pd.Timedelta(days=window_days - 1)
 
-    reference = frame.loc[normalized.between(reference_start, reference_end)].reset_index(
-        drop=True
-    )
+    reference = frame.loc[normalized.between(reference_start, reference_end)].reset_index(drop=True)
     current = frame.loc[normalized.between(current_start, end)].reset_index(drop=True)
     if reference.empty or current.empty:
         raise ValueError(

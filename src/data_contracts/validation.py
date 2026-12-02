@@ -6,6 +6,7 @@ CI and inside the ETL without pulling extra libraries.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -20,6 +21,10 @@ from .schemas import (
     MovementReason,
     PendingSaleStatus,
 )
+
+#: Tenant id contract: it names a directory, so it must be a safe slug.
+#: Shared by ingest, the diagnosis service and every HTTP request model/query.
+BUSINESS_ID_PATTERN = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$")
 
 DATE_COLUMNS: dict[str, tuple[str, ...]] = {
     "economic_events": ("event_ts",),
@@ -202,7 +207,9 @@ def validate_referential_integrity(raw_dir: str | Path) -> list[str]:
     branch_ids = set(branches["branch_id"].astype(str))
 
     events = pd.read_csv(raw / "economic_events.csv")
-    bad_products = set(events.loc[events["product_id"].notna(), "product_id"].astype(str)) - product_ids
+    bad_products = (
+        set(events.loc[events["product_id"].notna(), "product_id"].astype(str)) - product_ids
+    )
     if bad_products:
         errors.append(f"economic_events.product_id not in products: {sorted(bad_products)[:5]}")
     bad_branches = set(events["branch_id"].astype(str)) - branch_ids

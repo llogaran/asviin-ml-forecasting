@@ -127,12 +127,7 @@ def test_stock_forward_fill_and_stockout_flag(raw_dir: Path, daily: pd.DataFrame
     movements = pd.read_csv(raw_dir / "stock_movements.csv")
     movements["date"] = _local_dates(movements["movement_ts"]).astype(str)
     movements = movements.sort_values(["movement_ts", "movement_id"], kind="stable")
-    last = (
-        movements.groupby(KEY)["stock_after"]
-        .last()
-        .rename("expected_stock")
-        .reset_index()
-    )
+    last = movements.groupby(KEY)["stock_after"].last().rename("expected_stock").reset_index()
     check = daily.merge(last, on=KEY, how="left")
     check = check.sort_values(SERIES + ["date"], kind="stable")
     check["expected_stock"] = (
@@ -155,20 +150,27 @@ def test_weighted_prices_promo_and_fallback(raw_dir: Path, daily: pd.DataFrame) 
     promo_rows = daily[(daily["promo"] == 1) & (daily["units_sold"] > 0)]
     assert not promo_rows.empty
     assert (
-        promo_rows["unit_price_mxn"]
-        < 0.85 * promo_rows["product_id"].map(products["price_mxn"])
+        promo_rows["unit_price_mxn"] < 0.85 * promo_rows["product_id"].map(products["price_mxn"])
     ).all()
 
     no_sale = daily[daily["units_sold"] == 0]
     assert not no_sale.empty
-    assert (no_sale["unit_price_mxn"].to_numpy() == no_sale["product_id"].map(products["price_mxn"]).to_numpy()).all()
-    assert (no_sale["unit_cost_mxn"].to_numpy() == no_sale["product_id"].map(products["cost_mxn"]).to_numpy()).all()
+    assert (
+        no_sale["unit_price_mxn"].to_numpy()
+        == no_sale["product_id"].map(products["price_mxn"]).to_numpy()
+    ).all()
+    assert (
+        no_sale["unit_cost_mxn"].to_numpy()
+        == no_sale["product_id"].map(products["cost_mxn"]).to_numpy()
+    ).all()
 
     sales = _sales(raw_dir)
     active = sales[sales["is_cancelled"] == 0]
-    lines = active.groupby(KEY).agg(
-        price=("unit_price_mxn", "first"), cost=("unit_cost_mxn", "first")
-    ).reset_index()
+    lines = (
+        active.groupby(KEY)
+        .agg(price=("unit_price_mxn", "first"), cost=("unit_cost_mxn", "first"))
+        .reset_index()
+    )
     merged = daily.merge(lines, on=KEY, how="left")
     matched = merged["units_sold"] > 0
     assert (merged.loc[matched, "unit_price_mxn"] - merged.loc[matched, "price"]).abs().max() < 0.01
@@ -190,7 +192,9 @@ def test_quality_report_and_written_csv(tmp_path: Path, raw_dir: Path) -> None:
     assert report["negative_stock_rows"] == 0
     assert report["missing_product_refs"] == 0
     assert report["duplicate_keys"] == 0
-    assert report["cancelled_units_total"] == pytest.approx(frame["cancelled_units"].sum(), abs=0.01)
+    assert report["cancelled_units_total"] == pytest.approx(
+        frame["cancelled_units"].sum(), abs=0.01
+    )
     assert report["pending_units_total"] == pytest.approx(frame["pending_units"].sum(), abs=0.01)
     assert report["zero_sale_share"] == pytest.approx(
         float((frame["units_sold"] == 0).mean()), abs=0.0001

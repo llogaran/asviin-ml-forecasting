@@ -1,4 +1,4 @@
-"""Canonical data contracts (schemas + validation) for Asviin ML Forecasting."""
+"""Canonical data contracts (schemas + validation) for Soberana IA — Reabasto Inteligente."""
 
 from .schemas import (  # noqa: F401
     ABC_CLASSES,

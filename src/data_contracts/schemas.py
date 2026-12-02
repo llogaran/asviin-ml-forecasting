@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 SCHEMA_VERSION = "1.0.0"
 
-UNITS = ("pza", "kg", "l", "ml")
+UNITS = ("pza", "kg", "l", "ml", "m")
 DEMAND_PATTERNS = ("smooth", "intermittent", "lumpy")
 ABC_CLASSES = ("A", "B", "C")
 PAYMENT_METHODS = ("efectivo", "transferencia", "tarjeta", "credito")
@@ -56,7 +56,7 @@ class PendingSaleStatus(StrEnum):
     CANCELADA = "cancelada"
 
 
-Unit = Literal["pza", "kg", "l", "ml"]
+Unit = Literal["pza", "kg", "l", "ml", "m"]
 DemandPattern = Literal["smooth", "intermittent", "lumpy"]
 AbcClass = Literal["A", "B", "C"]
 PaymentMethod = Literal["efectivo", "transferencia", "tarjeta", "credito"]

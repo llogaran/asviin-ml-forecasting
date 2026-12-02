@@ -9,3 +9,5 @@ scikit-learn==1.9.1
 xgboost-cpu==2.1.4
 joblib==1.6.0
 PyYAML==6.0.3
+reportlab==4.5.1
+httpx==0.28.1

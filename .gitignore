@@ -27,3 +27,13 @@ htmlcov/
 # Data & artifacts are COMMITTED on purpose (fully synthetic, deterministic).
 # Only transient monitoring snapshots are ignored.
 artifacts/monitoring/*.tmp.json
+
+# Ingested tenant panels contain client data: never commit them.
+data/tenants/
+
+# Frontend build inputs (installed/built via make frontend-install/build)
+frontend/node_modules/
+frontend/dist/
+
+# Generated diagnosis PDFs (demo output, regenerable)
+output/

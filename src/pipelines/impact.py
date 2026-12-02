@@ -255,10 +255,9 @@ def simulate_inventory_policy(
     holdout_frame["_p10"] = arrays["forecast_p10"].clip(min=0.0)
     holdout_frame["_p90"] = arrays["forecast_p90"].clip(min=0.0)
     holdout_frame["_naive"] = arrays["naive"].clip(min=0.0)
-    holdout_frame["_planning"] = (
-        (1.0 - PLANNING_P90_BLEND) * holdout_frame["_p50"]
-        + PLANNING_P90_BLEND * holdout_frame["_p90"]
-    )
+    holdout_frame["_planning"] = (1.0 - PLANNING_P90_BLEND) * holdout_frame[
+        "_p50"
+    ] + PLANNING_P90_BLEND * holdout_frame["_p90"]
 
     history = _prepare_daily(daily)
     history_by_series = {

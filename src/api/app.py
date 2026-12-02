@@ -1,32 +1,35 @@
-"""FastAPI application factory for the Asviin ML Forecasting API (SPEC 4.7).
+"""API HTTP de Soberana IA — Reabasto Inteligente (SPEC 4.7).
 
-The app is a thin HTTP adapter over :class:`src.api.service.ForecastService`: it
-owns authentication, CORS, request validation, error mapping and metrics, and it
-never loads model artifacts itself. ``create_app`` accepts an optional service so
-tests (and the agent, if needed) can inject a small fixture model.
+La aplicación es un adaptador HTTP delgado sobre
+:class:`src.api.service.ForecastService`: concentra autenticación, CORS,
+validación de solicitudes, mapeo de errores y métricas, y nunca carga los
+artefactos del modelo por sí misma. ``create_app`` acepta un servicio opcional
+para que las pruebas (y el agente, si hace falta) inyecten un modelo de prueba.
 
-Endpoint map
-------------
-``GET  /health``         liveness, always open and independent from the model
-``GET  /ready``          readiness, forces the lazy model load (503 if missing)
-``GET  /model``          champion registry metadata
-``GET  /products?q=``    product catalog with an optional free-text filter
-``POST /forecast``       recursive p10/p50/p90 forecast
-``POST /recommendation`` reorder-point recommendation
-``GET  /metrics``        JSON counters (requests, errors, uptime)
+Mapa de endpoints
+-----------------
+``GET  /health``         liveness, siempre abierto e independiente del modelo
+``GET  /ready``          readiness, fuerza la carga perezosa (503 si no hay modelo)
+``GET  /model``          metadatos del modelo campeón en el registro
+``GET  /products?q=``    catálogo de productos con filtro de texto libre opcional
+``POST /forecast``       pronóstico recursivo p10/p50/p90
+``POST /recommendation`` recomendación de punto y cantidad de reabasto
+``GET  /metrics``        contadores JSON (solicitudes, errores, tiempo activo)
 
-Design notes
-------------
-* The module-level ``app`` only exists for ``uvicorn src.api.app:app``. It is
-  built from :func:`src.config.get_settings` at import time but does not touch
-  the model until the first request (the service is lazy).
-* When ``settings.api_key`` is set, every path except ``/health`` (including
-  ``/docs`` and ``/openapi.json``) requires ``X-API-Key``. CORS is registered
-  after the auth/metrics middleware, so preflight requests are answered by the
-  CORS layer and 401 responses still carry CORS headers.
-* Metrics are process-local counters created per app instance (no external
-  monitoring dependency) and reset on restart; a ``/metrics`` request is counted
-  after its own snapshot is taken.
+Notas de diseño
+---------------
+* El ``app`` a nivel de módulo solo existe para ``uvicorn src.api.app:app``. Se
+  construye con :func:`src.config.get_settings` al importar, pero no toca el
+  modelo hasta la primera solicitud (el servicio es perezoso).
+* Cuando ``settings.api_key`` está definido, toda ruta salvo ``/health``
+  (incluidas ``/docs`` y ``/openapi.json``) exige ``X-API-Key``. CORS se
+  registra después del middleware de autenticación/métricas, así que las
+  solicitudes de preflight las responde la capa CORS y las respuestas 401
+  conservan sus cabeceras CORS.
+* Las métricas son contadores locales al proceso, creados por instancia de la
+  aplicación (sin dependencia de monitoreo externo) y se reinician al reiniciar;
+  una solicitud a ``/metrics`` se contabiliza después de tomar su propia
+  instantánea.
 """
 
 from __future__ import annotations
@@ -59,6 +62,7 @@ from .models import (
     RecommendationResponse,
 )
 from .service import ForecastService, ModelUnavailableError
+from .v1 import build_v1_router
 
 LOGGER = logging.getLogger(__name__)
 
@@ -137,26 +141,32 @@ class _Metrics:
             }
 
 
-def create_app(service: ForecastService | None = None) -> FastAPI:
-    """Build a configured FastAPI application (SPEC 4.7).
+def create_app(
+    service: ForecastService | None = None,
+    diagnosis_service: Any | None = None,
+) -> FastAPI:
+    """Construye una aplicación FastAPI configurada (SPEC 4.7 + M9/M9.1).
 
     Args:
-        service: Optional service to inject; by default a lazy service is created
-            from the ``MLFC_DATA_DIR``/``MLFC_ARTIFACTS_DIR`` settings.
+        service: Servicio opcional a inyectar; por defecto se crea uno perezoso a
+            partir de ``MLFC_DATA_DIR``/``MLFC_ARTIFACTS_DIR``.
+        diagnosis_service: :class:`~src.diagnosis.service.DiagnosisService` opcional
+            para los endpoints ``/api/v1/diagnosis/*``; por defecto se construye uno
+            con la misma configuración (tipado ``Any`` para evitar un import circular).
     """
     settings = get_settings()
     forecast_service = service if service is not None else ForecastService()
     metrics = _Metrics()
 
     app = FastAPI(
-        title="Asviin ML Forecasting API",
+        title="Soberana IA — Reabasto Inteligente",
         version=__version__,
-        summary="Demand forecasting and inventory recommendations for the Asviin ERP.",
+        summary="Pronóstico de demanda y recomendaciones de reabasto en MXN para tu inventario.",
         description=__doc__,
     )
 
     async def auth_and_metrics(request: Request, call_next: Callable[[Request], Any]) -> Any:
-        """Enforce the optional API key, then count the completed request."""
+        """Aplica la API key opcional y contabiliza la solicitud completada."""
         path = _normalize_path(request.url.path)
         if (
             settings.api_key is not None
@@ -180,24 +190,29 @@ def create_app(service: ForecastService | None = None) -> FastAPI:
 
     # Middleware added later wraps the earlier ones: CORS stays outermost so that
     # preflight requests never require an API key and every response (including
-    # 401s from the auth guard) gets the CORS headers.
+    # 401s from the auth guard) gets the CORS headers. It is only registered when
+    # an explicit allow-list is configured (empty default = same-origin only).
     app.middleware("http")(auth_and_metrics)
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=list(settings.cors_origins) or ["*"],
-        allow_credentials=False,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    if settings.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(settings.cors_origins),
+            allow_credentials=False,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
+    app.include_router(build_v1_router(forecast_service, diagnosis_service))
 
     @app.get("/health", response_model=HealthResponse, tags=["ops"])
     def health() -> HealthResponse:
-        """Liveness probe: always open and independent from the model artifacts."""
+        """Sonda de liveness: siempre abierta e independiente de los artefactos del modelo."""
         return HealthResponse(status="ok")
 
-    @app.get("/ready", response_model=ReadyResponse, responses=STANDARD_ERROR_RESPONSES, tags=["ops"])
+    @app.get(
+        "/ready", response_model=ReadyResponse, responses=STANDARD_ERROR_RESPONSES, tags=["ops"]
+    )
     def ready() -> ReadyResponse:
-        """Readiness probe: loads the model lazily and returns 503 when unavailable."""
+        """Sonda de readiness: carga el modelo de forma perezosa y devuelve 503 si falta."""
         info = _translate(forecast_service.model_info)
         return ReadyResponse(
             status="ready",
@@ -205,9 +220,14 @@ def create_app(service: ForecastService | None = None) -> FastAPI:
             model_version=str(info["model_version"]),
         )
 
-    @app.get("/model", response_model=ModelInfoResponse, responses=STANDARD_ERROR_RESPONSES, tags=["model"])
+    @app.get(
+        "/model",
+        response_model=ModelInfoResponse,
+        responses=STANDARD_ERROR_RESPONSES,
+        tags=["model"],
+    )
     def model_info() -> ModelInfoResponse:
-        """Return the champion model registry metadata and training metrics."""
+        """Devuelve los metadatos y métricas del modelo campeón en el registro."""
         info = _translate(forecast_service.model_info)
         return ModelInfoResponse.model_validate(info)
 
@@ -220,10 +240,13 @@ def create_app(service: ForecastService | None = None) -> FastAPI:
     def products(
         q: Annotated[
             str | None,
-            Query(max_length=100, description="Case/accent-insensitive filter on id, name or category."),
+            Query(
+                max_length=100,
+                description="Filtro sin distinguir mayúsculas/acentos sobre id, nombre o categoría.",
+            ),
         ] = None,
     ) -> ProductListResponse:
-        """List products known to the training dataset, optionally filtered by ``q``."""
+        """Lista los productos del dataset de entrenamiento, opcionalmente filtrados por ``q``."""
         rows = _translate(forecast_service.list_products, q)
         return ProductListResponse(
             query=q,
@@ -238,7 +261,7 @@ def create_app(service: ForecastService | None = None) -> FastAPI:
         tags=["inference"],
     )
     def forecast(payload: ForecastRequest) -> ForecastResponse:
-        """Forecast p10/p50/p90 units per day for a product at a branch."""
+        """Pronostica unidades por día p10/p50/p90 para un producto en una sucursal."""
         result = _translate(
             forecast_service.forecast,
             payload.product_id,
@@ -254,7 +277,7 @@ def create_app(service: ForecastService | None = None) -> FastAPI:
         tags=["inference"],
     )
     def recommendation(payload: RecommendationRequest) -> RecommendationResponse:
-        """Recommend a reorder quantity from the horizon forecast and current stock."""
+        """Recomienda una cantidad de reabasto a partir del pronóstico y el stock actual."""
         result = _translate(
             forecast_service.recommend,
             payload.product_id,
@@ -266,7 +289,7 @@ def create_app(service: ForecastService | None = None) -> FastAPI:
 
     @app.get("/metrics", response_model=MetricsResponse, tags=["ops"])
     def metrics_endpoint() -> MetricsResponse:
-        """Return process-local request counters (reset when the process restarts)."""
+        """Devuelve los contadores de solicitudes del proceso (se reinician al reiniciar)."""
         return MetricsResponse.model_validate(metrics.snapshot())
 
     return app
