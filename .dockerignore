@@ -18,6 +18,10 @@ htmlcov
 # Generated CI scratch data (never part of the image)
 .ci
 
+# Client tenant panels and generated PDFs must never be baked into the image
+data/tenants/
+output/
+
 # Not needed at runtime; README.md is copied on purpose
 tests
 notebooks
@@ -34,3 +38,8 @@ docs
 .idea
 .vscode
 *.log
+
+# Frontend build inputs regenerated inside the image (node_modules is huge
+# and dist is rebuilt by the frontend-builder stage)
+frontend/node_modules
+frontend/dist

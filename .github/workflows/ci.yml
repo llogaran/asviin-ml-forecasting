@@ -91,6 +91,36 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  frontend:
+    name: Frontend (eslint + prettier + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Build
+        run: npm run build
+
   docker:
     name: Docker image (build + health smoke)
     runs-on: ubuntu-latest
@@ -100,25 +130,83 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build the serving image
-        run: docker build -t asviin-ml-forecasting:ci .
+        run: docker build -t soberana-reabasto-inteligente:ci .
 
-      - name: Run the container
-        run: docker run -d --name mlfc-ci -p 8000:8000 asviin-ml-forecasting:ci
+      - name: Run the container (nginx + API on :8080)
+        run: docker run -d --name mlfc-ci -p 8080:8080 soberana-reabasto-inteligente:ci
 
-      - name: Wait for /health and smoke-test the API
+      - name: Wait for /health and smoke-test the product
         run: |
           for attempt in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:8000/health >/dev/null; then
+            if curl -sf http://127.0.0.1:8080/health >/dev/null; then
               echo "API is up after ${attempt}s"
               break
             fi
             sleep 1
           done
-          curl -sf http://127.0.0.1:8000/health
-          curl -sf -X POST http://127.0.0.1:8000/forecast \
+          curl -sf http://127.0.0.1:8080/health
+          # Frontend: the SPA shell must be served by nginx.
+          curl -sf http://127.0.0.1:8080/ | grep -q "<div id=\"app\"></div>"
+          # M5 endpoints still reachable through the proxy.
+          curl -sf -X POST http://127.0.0.1:8080/forecast \
             -H "Content-Type: application/json" \
             -d '{"product_id":"P-007","branch_id":"B-01","horizon_days":7}' > /dev/null
-          echo "forecast smoke passed"
+          # M9.1: diagnosis summary and the one-page PDF.
+          curl -sf http://127.0.0.1:8080/api/v1/diagnosis/summary | grep -q "dormant_capital"
+          curl -sf -X POST http://127.0.0.1:8080/api/v1/diagnosis/pdf \
+            -H "Content-Type: application/json" \
+            -d '{"businessId":"demo","businessName":"Ferretería Demo"}' \
+            -o /tmp/diagnostico.pdf
+          head -c 4 /tmp/diagnostico.pdf | grep -q "%PDF"
+          echo "product smoke passed"
+
+      # nginx without `mime.types` returns .js/.css as text/plain: the SPA shell
+      # loads but the ES module is blocked and the app renders blank. Assert the
+      # real hashed assets, not just the HTML.
+      - name: Verify static asset MIME types and SPA history fallback
+        run: |
+          base=http://127.0.0.1:8080
+          curl -sf "$base/" -o /tmp/index.html
+          grep -q '<div id="app"></div>' /tmp/index.html
+
+          # Asset URLs exactly as referenced by the served shell (hashed bundles).
+          js_asset=$(sed -n 's/.*src="\([^"]*\.js\)".*/\1/p' /tmp/index.html)
+          css_asset=$(sed -n 's/.*href="\([^"]*\.css\)".*/\1/p' /tmp/index.html)
+          if [ -z "$js_asset" ] || [ -z "$css_asset" ]; then
+            echo "::error::Served index.html has no bundled JS/CSS asset URLs"
+            cat /tmp/index.html
+            exit 1
+          fi
+          echo "JS asset:  $js_asset"
+          echo "CSS asset: $css_asset"
+
+          check_mime() {
+            url="$1"
+            expected="$2"
+            curl -sfI "$base$url" -o /tmp/asset_headers.txt
+            content_type=$(tr -d '\r' < /tmp/asset_headers.txt | sed -n 's/^[Cc]ontent-[Tt]ype:[[:space:]]*//p')
+            echo "$url -> Content-Type: ${content_type:-<missing>}"
+            case "$content_type" in
+              *"$expected"*) ;;
+              *)
+                echo "::error::Wrong Content-Type for $url (expected *$expected*): ${content_type:-<missing>}"
+                exit 1
+                ;;
+            esac
+          }
+
+          check_mime "$js_asset" "javascript"
+          check_mime "$css_asset" "text/css"
+
+          # The bodies must be served too, not only the headers.
+          curl -sf "$base$js_asset" -o /tmp/served_asset.js
+          curl -sf "$base$css_asset" -o /tmp/served_asset.css
+          test -s /tmp/served_asset.js
+          test -s /tmp/served_asset.css
+
+          # History fallback: a deep link returns the same SPA shell.
+          curl -sf "$base/onboarding" | grep -q '<div id="app"></div>'
+          echo "static assets and history fallback verified"
 
       - name: Container logs
         if: always()

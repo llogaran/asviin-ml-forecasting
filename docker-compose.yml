@@ -1,0 +1,20 @@
+# One-command demo of the full Soberana IA product (M9):
+#
+#   docker compose up --build
+#
+# Then open http://localhost:8080 — the Vue frontend is served at `/` and
+# talks to FastAPI through nginx's `/api` proxy inside the same container.
+services:
+  soberana:
+    build: .
+    image: soberana-reabasto-inteligente:local
+    container_name: soberana-ia
+    ports:
+      - "8080:8080"
+    environment:
+      MLFC_ENV: production
+      # Optional: set an API key and/or a real LLM for the assistant.
+      # MLFC_API_KEY: change-me
+      # OPENAI_API_KEY: sk-...
+      # MLFC_DEMO_URL: https://soberanaia.com/demo
+    restart: unless-stopped
