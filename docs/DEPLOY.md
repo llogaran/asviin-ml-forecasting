@@ -3,6 +3,15 @@
 Objetivo: una URL HTTPS estable, sin login, con el catálogo demo de ferretería y el
 diagnóstico PDF. El contenedor ya sirve SPA + API; Render solo lo ejecuta.
 
+## Estado actual
+
+- **Demo activa:** <https://soberana-reabasto-demo.onrender.com>
+- Servicio Render: `soberana-reabasto-demo` (`srv-dc8aihlg1s2s7398s510`)
+- Plan: **Free** (se duerme tras ~15 min sin tráfico; primera visita ~30–60 s).
+- Commit del deploy inicial: `a667116`.
+- Verificado: `/health` 200, dashboard 200, KPIs demo, PDF de 1 página, chat demo e
+  ingesta en **403** (solo lectura).
+
 ## Opción recomendada: Render (Blueprint)
 
 1. Crear una cuenta en <https://render.com> con GitHub.

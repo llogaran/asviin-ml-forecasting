@@ -7,6 +7,9 @@
 ventas. Asviin es solo el origen del contrato de datos: no es una dependencia ni una marca
 que el cliente final necesite conocer.
 
+**Demo pública:** [soberana-reabasto-demo.onrender.com](https://soberana-reabasto-demo.onrender.com)
+(plan Free: la primera visita tras 15 min inactivos puede tardar ~60 s).
+
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-3123/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![CI](https://github.com/llogaran/asviin-ml-forecasting/actions/workflows/ci.yml/badge.svg)](https://github.com/llogaran/asviin-ml-forecasting/actions/workflows/ci.yml)
