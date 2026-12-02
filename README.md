@@ -107,6 +107,14 @@ docker build -t soberana-reabasto-inteligente:local .
 docker run --rm -p 8080:8080 soberana-reabasto-inteligente:local
 ```
 
+### Demo pública
+
+La demo de ferretería se despliega con el [Blueprint de Render](render.yaml): un solo
+contenedor, HTTPS, health check `/health` y modo lectura (`MLFC_ALLOW_INGEST=false`).
+La guía paso a paso, el dominio `demo.soberanaia.com` y lo que se necesita de la cuenta
+están en [docs/DEPLOY.md](docs/DEPLOY.md). El contenedor respeta el puerto `PORT` que
+inyecta el host (Render, Cloud Run, Railway o Fly.io).
+
 > **Nota de reproducibilidad:** `make data` y `make train` están pensados para ejecutarse
 > desde la raíz del repositorio y reescriben `data/` y `artifacts/`. El contenedor no
 > entrena: copia el dataset y los artefactos ya comprometidos.

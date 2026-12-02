@@ -1,0 +1,22 @@
+# Render Blueprint — demo pública de solo lectura.
+# Render inyecta PORT; el entrypoint del contenedor lo respeta (por defecto 8080).
+#
+# Para activarla: Render Dashboard -> New -> Blueprint -> este repositorio.
+# La URL queda como https://soberana-reabasto-demo.onrender.com y luego se le
+# puede montar el dominio demo.soberanaia.com.
+services:
+  - type: web
+    name: soberana-reabasto-demo
+    runtime: docker
+    plan: starter
+    region: ohio
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: MLFC_ENV
+        value: production
+      - key: MLFC_ALLOW_INGEST
+        value: "false"
+      - key: MLFC_CORS_ORIGINS
+        value: ""

@@ -133,7 +133,7 @@ jobs:
         run: docker build -t soberana-reabasto-inteligente:ci .
 
       - name: Run the container (nginx + API on :8080)
-        run: docker run -d --name mlfc-ci -p 8080:8080 soberana-reabasto-inteligente:ci
+        run: docker run -d --name mlfc-ci -e PORT=9090 -p 8080:9090 soberana-reabasto-inteligente:ci
 
       - name: Wait for /health and smoke-test the product
         run: |
