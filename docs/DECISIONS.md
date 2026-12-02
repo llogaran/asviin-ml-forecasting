@@ -170,8 +170,9 @@ two univariate statistics: Population Stability Index (PSI) with ten quantile bi
 from the reference, and a two-sample Kolmogorov-Smirnov test. A feature is `drift` when
 PSI >= 0.2 or KS p-value < 0.01; it is `warning` when PSI >= 0.1 or p-value < 0.05;
 otherwise it is `ok`. The overall status is `drift` when at least 30% of features drift,
-`warning` when any feature warns or drifts, and `ok` otherwise. The CLI splits the data
-chronologically, first 70% as reference and last 30% as current, and `--inject-drift`
+`warning` when any feature warns or drifts, and `ok` otherwise. The CLI defaults to a
+seasonal split (last 28 days vs. the same calendar window 364 days earlier) and falls back
+to a chronological 70/30 split for short files, recording `window_mode`; `--inject-drift`
 multiplies current `units_sold` by 1.6 to demonstrate that detection works. Reports are
 JSON with row counts, thresholds, per-feature values and a timestamp.
 
@@ -202,19 +203,26 @@ without building an identity provider.
 
 **Decision.** Serve with FastAPI and Pydantic v2. The app exposes `GET /health`,
 `GET /ready`, `GET /model`, `GET /products`, `POST /forecast`, `POST /recommendation` and
-`GET /metrics`. Request and response bodies are Pydantic models. If `MLFC_API_KEY` is set,
-every endpoint except `/health` requires the `X-API-Key` header and returns 401 otherwise.
-Unknown products or branches return 404 with a clear message, validation errors return 422,
-and a missing model returns 503 with an actionable message. CORS origins come from
-`MLFC_CORS_ORIGINS`. Model loading is lazy and injectable for tests; the API never trains
-implicitly. `/metrics` exposes per-process counters. Errors are written in English with a
-message suitable for a Spanish-speaking operator to relay.
+`GET /metrics`, plus the versioned `/api/v1` ingest, diagnosis summary/recommendations,
+PDF and chat endpoints. Request and response bodies are Pydantic models. If `MLFC_API_KEY`
+is set, every endpoint except `/health` requires the `X-API-Key` header and returns 401
+otherwise. Without a key, production (`MLFC_ENV=production`) tenant diagnosis reads return
+403 while `demo`/`BIZ-001` stay open. `MLFC_ALLOW_INGEST` defaults to false in production
+(disabled ingest returns 403) and CORS origins come from `MLFC_CORS_ORIGINS`, empty by
+default (same-origin only, no wildcard). Unknown products or branches return 404 with a
+clear message, validation errors return 422, and a missing model returns 503 with an
+actionable message. The diagnosis PDF never fetches remote assets (`logoUrl` removed) to
+close an SSRF vector; it uses the wordmark. Model loading is lazy and injectable for tests;
+the API never trains implicitly. `/metrics` exposes per-process counters. Errors are written
+in English with a message suitable for a Spanish-speaking operator to relay.
 
 **Consequences.** The service is easy to run, document through OpenAPI and test with an
 injected service. The static key provides coarse access control only: no identity, roles,
-rotation or rate limiting. Counters are per process and reset on restart, and a new model
-requires a restart or a new instance. The 503 behavior makes the missing-artifact state
-explicit instead of serving stale or fabricated predictions.
+rotation or rate limiting, and one global key does not isolate tenants. In keyless
+production the demo panel is public but tenant reads are blocked. Counters are per process
+and reset on restart, and a new model requires a restart or a new instance. The 503 behavior
+makes the missing-artifact state explicit instead of serving stale or fabricated
+predictions.
 
 **Alternatives considered.** Flask was rejected because validation, serialization and
 OpenAPI would be rebuilt by hand. BentoML or MLflow serving was rejected as

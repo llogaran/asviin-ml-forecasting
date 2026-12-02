@@ -1,8 +1,11 @@
-# Data Contract
+# Data Contract — Soberana IA · Reabasto Inteligente
 
-Canonical dataset contract for `asviin-ml-forecasting`. This document describes the CSV
-files under `data/`, the derived quality report, and the projection from Asviin v2
-(economic events, products, inventory movements and pending sales) into those files.
+Canonical dataset contract for **Soberana IA — Reabasto Inteligente**
+(`soberana-reabasto-inteligente`). This document describes the CSV files under `data/`,
+the derived quality report, and the projection from the historical origin contract
+(Asviin v2: economic events, products, inventory movements and pending sales) into those
+files. Asviin is the origin of the contract, not a runtime dependency or a user-facing
+brand.
 
 The executable source of truth is:
 
@@ -21,11 +24,11 @@ The contract has three jobs:
    independently.
 2. State the business meaning of every column (units, currency, time zone, cancellation
    and inventory semantics) so that a value is not reinterpreted downstream.
-3. Record how the canonical fields correspond to Asviin v2 documents, so a future export
-   adapter can be written without re-deriving the mapping.
+3. Record how the canonical fields correspond to the Asviin v2 origin documents, so a
+   future export adapter can be written without re-deriving the mapping.
 
 In scope: `data/raw/*.csv`, `data/processed/demand_daily.csv`,
-`data/processed/data_quality.json`, and the Asviin v2 projection. Out of scope: the HTTP
+`data/processed/data_quality.json`, and the origin projection from Asviin v2. Out of scope: the HTTP
 API contract (FastAPI/OpenAPI), the model artifact layout (`artifacts/models/`), and the
 drift report schema; those are documented by their own modules and the specification.
 
@@ -42,16 +45,17 @@ drift report schema; those are documented by their own modules and the specifica
   `data/raw/seed.json` stores the deterministic generator parameters only; it must not
   contain timestamps or run-specific values.
 - Realism rules baked into the generator: weekly Thursday-Saturday uplift, December peak
-  around 1.4x, May dip around 0.85x, a March-April recycling-season peak, a trend of
-  roughly +3% per quarter, about 8% promo days with 10-25% discounts, about 2% cancelled
-  sale lines, pending sales around 10% of demand, intermittent/lumpy demand by product
-  pattern, and sales capped at available stock.
-- Business context: multi-branch ERP for small and medium plastic recyclers and
-  transformers in Mexico. Currency is **MXN**; the business time zone is
+  around 1.35x, May dip around 0.95x, no March-April recycling peak, product-specific
+  seasonality (waterproofing peaks around May-June, paint around November-December), a
+  trend of roughly +3% per quarter, about 8% promo days with 10-25% discounts, about 2%
+  cancelled sale lines, pending sales around 10% of demand, intermittent/lumpy demand by
+  product pattern, and sales capped at available stock.
+- Business context: multi-branch SME retail in Mexico (the committed reference dataset
+  models a hardware store). Currency is **MXN**; the business time zone is
   **America/Mexico_City**.
-- The Asviin v2 source tree is read as a schema reference only. This repository never
-  imports Asviin code and never connects to Firestore. The mapping in Section 7 defines a
-  projection; it is not an integration.
+- Asviin v2 is the historical origin of the canonical contract and is read as a schema
+  reference only. This repository never imports Asviin code and never connects to
+  Firestore. The mapping in Section 7 defines a projection; it is not an integration.
 
 ## 3. Format conventions
 
@@ -70,7 +74,7 @@ All CSV files share these rules:
 | Empty values | an empty field means "not applicable" or "unknown"; it is allowed only in columns marked optional |
 | Currency | nominal MXN in every `*_mxn` column; no FX conversion, no inflation adjustment, no tax decomposition |
 | Time zone | timestamps carry an offset; daily aggregation uses the America/Mexico_City calendar date |
-| Quantities | expressed in each product's base `unit`; fractional values are valid for `kg`, `l` and `ml` |
+| Quantities | expressed in each product's base `unit`; fractional values are valid for `kg`, `l`, `ml` and `m` |
 | Ordering | row order is not semantically significant except for the documented stock tie-break |
 
 Column order is canonical for producers and for byte-level review. Readers address
@@ -161,8 +165,8 @@ One row per product in the catalog. Product identifiers are stable across every 
 |---|---|---|---|---|
 | `product_id` | string | yes | unique; non-empty; `P-###` style in the committed dataset | Product primary key. |
 | `name` | string | yes | non-empty; realistic Spanish name | Display name; not a key and may change over time. |
-| `category` | string | yes | non-empty; committed values include `Materia Prima`, `Producto Terminado`, `Insumos`, `Consumibles` | Reporting group. |
-| `unit` | enum | yes | `pza`, `kg`, `l`, `ml` | Base unit for every quantity of this product. |
+| `category` | string | yes | non-empty; committed values include `Tornillería`, `Herramienta manual`, `Plomería`, `Eléctrico`, `Pintura`, `Impermeabilizante`, `Herrajes`, `Consumibles` | Reporting group. |
+| `unit` | enum | yes | `pza`, `kg`, `l`, `ml`, `m` | Base unit for every quantity of this product. |
 | `price_mxn` | float | yes | `> 0` | List selling price per base unit, MXN. Also the reference for promo detection in the ETL. |
 | `cost_mxn` | float | yes | `>= 0`; committed data keeps it at 55-80% of `price_mxn` | Standard/average cost per base unit, MXN. |
 | `is_ingredient` | 0/1 | yes | `0` or `1` | `1` means the product is an input consumed by recipes and is normally not sold directly. |
@@ -403,7 +407,7 @@ adapter. The repository does not execute this mapping and has no Firestore depen
 | `products.product_id` | document ID | Copy as-is. |
 | `products.name` | `data.nombre` | Trim; reject empty. |
 | `products.category` | `data.categoria` | Trim; keep the free-text category. |
-| `products.unit` | `data.unidadMedida` | Normalize to `pza`, `kg`, `l` or `ml`; reject unmappable units instead of guessing. |
+| `products.unit` | `data.unidadMedida` | Normalize to `pza`, `kg`, `l`, `ml` or `m`; reject unmappable units instead of guessing. |
 | `products.price_mxn` | `data.precioVenta` | Numeric copy; must be `> 0`. |
 | `products.cost_mxn` | `data.costoPromedio` | Numeric copy; must be `>= 0`. |
 | `products.is_ingredient` | `data.isInsumo` | Coerce to `0/1`. |
@@ -610,3 +614,58 @@ Before consuming a dataset, a component should confirm:
 
 Any change that violates these expectations requires a contract change under Section 4,
 not an ad hoc reader exception.
+
+## 10. Diagnosis KPIs (M9.1)
+
+The executive diagnosis (`src/diagnosis/service.py`) turns a daily panel into three
+business-facing KPIs, the dashboard alerts and the one-page PDF. All formulas are
+**model-free** (moving averages and cover ratios) so a tenant CSV ingested through
+`POST /api/v1/ingest` is diagnosable immediately, without retraining. The panel is
+the default dataset (`data/processed/`) or the tenant's
+(`data/tenants/<business_id>/processed/`); a syntactically valid but unknown tenant id is
+answered with 404 (no silent fallback) and a malformed id with 422. All amounts are MXN,
+formatted es-MX (`$1,234.56 MXN`).
+
+Notation per (branch, product) series over the analysed window ending at `T`:
+`stock` = last `stock_on_hand`, `price`/`cost` = last unit price/cost,
+`mean30` = mean daily `units_sold` of the last 30 days, `mean7` = last 7 days,
+`units90` = total `units_sold` of the last 90 days, `lead` = last `lead_time_days`.
+
+### 10.1 Capital dormido
+
+| Aspect | Definition |
+|---|---|
+| **Formula** | `Σ (stock × cost)` over slow-moving series: `units90 < 3` **or** `stock / mean30 > 180` days. |
+| **Threshold** | "< 1 venta cada 30 días" (the brief's example) **or** more than six months of cover — the second clause catches inventory that still sells but would take over half a year to clear. |
+| **Interpretación** | Money locked in shelves instead of working capital. Acting on it (promo, transfer, return to supplier) frees cash for fast movers. |
+
+### 10.2 Riesgo de quiebre
+
+| Aspect | Definition |
+|---|---|
+| **Formula** | Per-series risk window: `risk_days = lead + SAFETY_STOCK_DAYS (7)`. Critical series: `mean30 > 0` and `stock / mean30 < risk_days`. KPI amount: `Σ max(0, mean30 × risk_days − stock) × price` over critical series. |
+| **Threshold** | Each series' own lead time plus 7 days of safety stock. There is no fixed global risk window; a 21-day lead-time SKU is evaluated against 28 days of cover. |
+| **SKU count** | `critical_sku_count` is the number of unique `product_id` values over critical series: two branches of the same product count once. The amount still sums every critical series. |
+| **Interpretación** | SKUs whose cover does not reach the lead time plus its safety buffer. The amount prices the units the current stock cannot serve inside that per-series window — revenue at stake, not a full-month figure. |
+
+### 10.3 Ventas recuperables
+
+| Aspect | Definition |
+|---|---|
+| **Formula** | `Σ max(0, proyección30 − stock) × price`, where `proyección30 = 30 × (0.7·mean30 + 0.3·mean7)`. |
+| **Threshold** | Only series whose 30-day projection exceeds the available stock contribute. |
+| **Interpretación** | Monthly revenue the business would capture by replenishing on time. The 70/30 blend follows the same median-vs-uptail rationale as the serving blend (ADR-009): the month average anchors the level, the last week lets a recent trend move the number without chasing noise. |
+
+### 10.4 Derived diagnostics
+
+| Diagnostic | Formula | Where it appears |
+|---|---|---|
+| Días de cobertura | `stock / mean30` (null when `mean30 = 0`). | Alerts, findings, recommendations. |
+| Días de riesgo | `risk_days = lead + 7` per series; the series is critical when its cover is below it. | Stockout KPI, alerts, findings. |
+| Sugerido semanal | `max(0, mean30 × (lead + 7 + 7) − stock)` for critical series: lead time + safety stock (7) + one week of review. | Dashboard table, PDF finding 1. |
+| Confianza (%) | `50 + 45 × regularity`, where `regularity` = fraction of the last 8 weeks with at least one sale, clamped to [50, 95]. | Recommendations table. |
+| Patrón de fin de semana | `mean(weekend sales) / mean(weekday sales) − 1` over the last 90 days; reported when ≥ +10%. | PDF finding 3. |
+| Tendencia mensual | `mean(last 30d) / mean(previous 30d) − 1`; reported when \|change\| ≥ 10%. | PDF finding 3 (fallback). |
+
+Thresholds are exported constants in `src/diagnosis/service.py`; changing one is a
+business decision and must be reflected here.

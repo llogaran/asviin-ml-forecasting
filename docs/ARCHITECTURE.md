@@ -1,20 +1,23 @@
-# Architecture — Asviin ML Forecasting
+# Architecture — Soberana IA · Reabasto Inteligente
 
-**Scope.** This document describes the implemented architecture of the
-`asviin-ml-forecasting` repository: a decoupled AI/MLOps extension of the Asviin ERP. It
-covers components, data and control flow, interfaces, failure modes, scaling, operations,
-security, observability and the mapping to MLOps practices. It is a design reference, not a
-deployment runbook.
+**Scope.** This document describes the implemented architecture of the Soberana IA —
+Reabasto Inteligente engine, distributed as `soberana-reabasto-inteligente`: demand
+forecasting, replenishment recommendations and inventory diagnostics for a retail business
+that operates in MXN. It covers components, data and control flow, interfaces, failure
+modes, scaling, operations, security, observability and the mapping to MLOps practices. It
+is a design reference, not a deployment runbook.
 
 **Status.** Reference implementation. The committed dataset and artifacts are 100% synthetic
 and are regenerated deterministically from documented seeds. Nothing in this repository
-connects to Asviin, Firestore or a production environment.
+connects to a production environment, an ERP endpoint or Firestore. Asviin ERP appears only as
+the historical origin of the canonical data contract (see [`DATA_CONTRACT.md`](DATA_CONTRACT.md)
+§7); it is not a runtime dependency, and no component imports from or calls Asviin.
 
 **Related documents.**
 
 - [`SPEC.md`](SPEC.md) — authoritative interfaces and build contract.
-- [`DATA_CONTRACT.md`](DATA_CONTRACT.md) — CSV schema, semantics, versioning and Asviin
-  projection.
+- [`DATA_CONTRACT.md`](DATA_CONTRACT.md) — CSV schema, semantics, versioning and the Asviin
+  contract-origin projection.
 - [`DECISIONS.md`](DECISIONS.md) — ADR-001 to ADR-008 with context and alternatives.
 - [`../README.md`](../README.md) — executive overview, metrics and operating commands.
 
@@ -33,13 +36,15 @@ The boundaries are deliberate:
 
 - **Two integration surfaces only:** a canonical CSV contract for batch data and an HTTP API
   for online predictions. There is no ERP import, no Firestore client, no write-back and no
-  shared runtime with Asviin.
+  shared runtime with the source ERP.
 - **Synthetic-only public data:** the generator is a deliverable; no client records,
   credentials or personal data are present.
 - **Batch training, online serving:** the model is trained offline and loaded by the API from
   immutable files. The API never trains implicitly.
-- **Single tenant per dataset:** the processed panel has a `business_id`, but
-  `products.csv` does not; the current artifact set represents one business.
+- **Default single-tenant dataset, isolated tenant panels:** the committed processed panel has
+  a `business_id`, but `products.csv` does not; the model artifacts represent that one
+  business. CSV onboarding writes each client panel under `data/tenants/<id>/` and the
+  diagnosis service reads it without retraining.
 - **Non-goals:** replacing the ERP planning module, real-time event ingestion, supplier
   collaboration, multi-echelon optimization, user identity/roles, and a managed model
   registry. Those are future work, not implied capabilities.
@@ -49,43 +54,58 @@ The boundaries are deliberate:
 ```mermaid
 flowchart TB
   subgraph External["External context (not part of this repository)"]
-    ERP["Asviin ERP<br/>Vue 3 · Firebase Cloud Functions · Firestore"]
+    FILES["CSV / Excel exports<br/>CONTPAQi · Microsip"]
+    ORIGIN["Asviin ERP<br/>origin of the canonical contract<br/>(not a runtime dependency)"]
     PLANNER["Planner / branch manager"]
     LLM["Optional OpenAI-compatible<br/>chat-completions endpoint"]
   end
 
-  subgraph Repo["asviin-ml-forecasting"]
+  subgraph Repo["Soberana IA · Reabasto Inteligente"]
     CONTRACT["Canonical CSV contract<br/>schemas.py · validation.py"]
     GEN["Synthetic generator<br/>deterministic, seed 42"]
+    INGEST["CSV ingest<br/>mapped client file -> tenant panel"]
     ETL["ETL<br/>aggregate · zero-fill · quality report"]
     FEAT["Feature builder<br/>27 features, no leakage"]
     TRAIN["Trainer + backtester<br/>XGBoost p10/p50/p90"]
     IMPACT["Impact simulator<br/>periodic-review policy"]
     ART["Artifact store<br/>joblib · registry.json · reports"]
     FORE["Forecaster<br/>recursive inference"]
-    API["FastAPI<br/>7 HTTP endpoints"]
+    API["FastAPI<br/>root + /api/v1 endpoints"]
+    DIAG["Diagnosis service<br/>3 executive KPIs (model-free)"]
+    PDF["ReportLab generator<br/>one-page A4 PDF"]
     AGENT["Assistant<br/>offline intent engine"]
     MON["Drift monitor<br/>PSI + KS sidecar"]
+    SPA["Vue 3 + Vuetify SPA<br/>onboarding · dashboard · chat"]
+    NGINX["nginx<br/>serves / and proxies /api"]
     CI["CI + Docker packaging"]
   end
 
-  ERP -.->|"documented projection only"| CONTRACT
+  ORIGIN -.->|"contract origin only"| CONTRACT
+  FILES -->|"exported file"| PLANNER
   GEN --> CONTRACT
+  PLANNER -->|"CSV/Excel upload + column mapping"| INGEST
+  INGEST -->|"data/tenants/<id>/"| DIAG
   CONTRACT --> ETL --> FEAT --> TRAIN --> IMPACT
   TRAIN --> ART
   ETL --> MON
+  ETL --> DIAG
   ART --> FORE
   FORE --> API
-  PLANNER --> API
-  PLANNER --> AGENT
   FORE --> AGENT
+  DIAG --> PDF
+  DIAG --> API
+  AGENT --> API
+  PLANNER --> SPA --> NGINX --> API
   AGENT -.->|"only when enabled"| LLM
   API --> CI
 ```
 
-The ERP arrow is **documentation, not an implemented integration**. The mapping from Asviin
-v2 collections to CSV is specified in [`DATA_CONTRACT.md`](DATA_CONTRACT.md) §7. A future
-export adapter would be read-only, live outside this repository, and emit the same contract.
+The Asviin ERP node is a **contract-origin note, not an implemented integration**: the
+canonical CSV schema was derived from the Asviin v2 model, and its mapping is specified in
+[`DATA_CONTRACT.md`](DATA_CONTRACT.md) §7. CONTPAQi and Microsip reach the product only as
+CSV/Excel exports that the planner maps during onboarding. A future source adapter would be
+read-only, live outside this repository, and emit the same contract; Asviin is never loaded,
+called or required at runtime.
 
 ## 3. Components and responsibilities
 
@@ -102,9 +122,14 @@ export adapter would be read-only, live outside this repository, and emit the sa
 | `src/api/` | Expose a typed HTTP surface, map domain errors to status codes, enforce the optional static key and CORS, count requests. | HTTP requests, `ForecastService`. | JSON responses; process-local metrics. |
 | `src/agent/` | Resolve Spanish questions to the forecaster; optionally orchestrate an LLM with local tools; fall back deterministically on any failure. | Question, `Forecaster`, optional LLM endpoint. | `{answer, mode, tool_calls, data}`. |
 | `src/monitoring/drift.py` | Compare the last 28-day window with the same calendar window one year earlier (seasonal split, chronological fallback) using PSI and a two-sample KS test. | Processed panel, optional `--inject-drift`. | JSON drift report and a one-line CLI summary. |
+| `src/pipelines/ingest.py` | Convert a client CSV plus a column mapping into a canonical tenant panel: parse (BOM/delimiter tolerant), validate per row (Pydantic, bad rows are skipped and reported, never fatal), aggregate to the daily grain and write under `data/tenants/<business_id>/`. | CSV text, mapping, business id/name. | `IngestResult` summary + tenant panel, products and meta files. |
+| `src/diagnosis/` | Compute the three executive KPIs (capital dormido, riesgo de quiebre, ventas recuperables), dashboard alerts, top-3 findings and the weekly replenishment table from a tenant panel or the default dataset. Model-free formulas (see `DATA_CONTRACT.md` §10). | `data/` or `data/tenants/<id>/`. | `DiagnosisReport` (Pydantic). |
+| `src/reports/` | Render the one-page A4 PDF with ReportLab (drawn on a single canvas: the one-page contract is structural, not a hope) and expose the `make diagnostico` CLI. Remote assets are never fetched; the wordmark is used unless a trusted caller passes local image bytes. | `DiagnosisReport`, optional local image bytes, demo URL. | PDF bytes (typically ~4 KB) and `output/*.pdf`. |
+| `src/api/v1.py` | Versioned `/api/v1` router: ingest, diagnosis summary/recommendations, PDF download and the assistant chat over HTTP. | `ForecastService`, `DiagnosisService`. | JSON / `application/pdf` responses. |
+| `frontend/` | Mobile-first Vue 3 + Vuetify SPA: CSV-onboarding wizard, executive dashboard (KPIs, alerts, replenishment table, PDF export) and the assistant chat; Pinia stores, Axios client with Spanish error toasts. | FastAPI through nginx's `/api` proxy. | Static `dist/` bundle. |
+| `docker/` + `Dockerfile` + `docker-compose.yml` | Single-container product: nginx serves the compiled SPA at `/` and proxies `/api/` (plus the legacy root endpoints) to uvicorn on localhost:8000; both run as the unprivileged `appuser`. | Source, data, artifacts, `frontend/dist`. | Local container image built by `docker build`. |
 | `notebooks/` | Exploratory EDA, modeling and explainability narratives. Optional, not on the serving path. | Processed data and artifacts. | Notebook outputs. |
-| `.github/workflows/ci.yml` | Run lint and tests, a quick end-to-end pipeline (data, train, drift, forecaster smoke), build and smoke-test the Docker image, and upload artifacts. | Repository. | CI checks; no deployment. |
-| `Dockerfile` | Package the API with the committed synthetic data and artifacts in a non-root runtime image. | Source, data, artifacts. | `asviin-ml-forecasting:local` image. |
+| `.github/workflows/ci.yml` | Run lint and tests, a quick end-to-end pipeline (data, train, drift, forecaster smoke), the frontend gates (eslint + prettier + build) and a Docker smoke that curls the SPA and the diagnosis PDF. | Repository. | CI checks; no deployment. |
 
 ## 4. Data and control flow
 
@@ -140,7 +165,7 @@ Control rules:
 
 ```mermaid
 sequenceDiagram
-    participant Client as ERP UI / HTTP client
+    participant Client as SPA / HTTP client
     participant API as FastAPI app
     participant SVC as ForecastService
     participant FC as Forecaster
@@ -256,6 +281,7 @@ The executable contract is `src/data_contracts/schemas.py` and
 | `data/raw/pending_sales.csv` | one pending-sale line | generator | ETL |
 | `data/processed/demand_daily.csv` | date × business × branch × product | ETL only | features, training, drift, forecaster |
 | `data/processed/data_quality.json` | one report per ETL run | ETL only | operators, CI, reports |
+| `data/tenants/<id>/processed/demand_daily.csv` | date × branch × product | ingest only | diagnosis, PDF |
 
 Key semantics: MXN currency, `America/Mexico_City` local calendar days, quantities in each
 product's base unit, cancellations excluded from sales but counted separately, pending sales
@@ -303,21 +329,37 @@ exists for `uvicorn src.api.app:app`. Request and response models live in
 | `POST` | `/forecast` | Recursive p10/p50/p90 forecast. | `200 ForecastResponse` | `401`, `404`, `422`, `503` |
 | `POST` | `/recommendation` | Reorder point and quantity. | `200 RecommendationResponse` | `401`, `404`, `422`, `503` |
 | `GET` | `/metrics` | Per-process request counters and uptime. | `200` | `401` |
+| `POST` | `/api/v1/ingest` | Validate a mapped client CSV and store the tenant panel (M9). | `201 IngestResponse` | `401`, `403`, `422` |
+| `GET` | `/api/v1/diagnosis/summary` | Executive KPIs, alerts, findings and methodology (M9.1). | `200 DiagnosisSummaryResponse` | `401`, `403`, `404`, `422`, `503` |
+| `GET` | `/api/v1/diagnosis/recommendations` | Top replenishment suggestions for the week. | `200 {business_id,count,recommendations}` | `401`, `403`, `404`, `422`, `503` |
+| `POST` | `/api/v1/diagnosis/pdf` | One-page A4 diagnosis PDF (server-side ReportLab, no remote assets). | `200 application/pdf` | `401`, `403`, `404`, `422`, `503` |
+| `POST` | `/api/v1/agent/chat` | Ask the Spanish assistant a question (M7 over HTTP). | `200 AgentChatResponse` | `401`, `422`, `503` |
 
-Request models are strict (`extra="forbid"`), so a misspelled field fails with 422 instead of
+The `/api/v1` router is assembled in `src/api/v1.py` and mounted by `create_app`; the original
+root endpoints stay unprefixed for backward compatibility. Request models are strict
+(`extra="forbid"`), so a misspelled field fails with 422 instead of
 being ignored. `/forecast` accepts `product_id`, `branch_id`, `horizon_days` (1–90, default
 28). `/recommendation` accepts those plus `service_level` (strictly between 0 and 1, default
-0.95) and defaults `horizon_days` to 30.
+0.95) and defaults `horizon_days` to 30. The diagnosis endpoints accept `businessId` (shared
+slug regex; invalid → 422, unknown tenant → 404) and the PDF additionally accepts
+`businessName` and an optional `dateRange {start, end}`. `logoUrl` is **not** accepted: remote
+assets are never fetched (SSRF hardening), and the PDF uses the wordmark. Row-level CSV
+problems are skipped and reported in the ingest response instead of failing the upload.
 
 Cross-cutting behavior:
 
 - **Authentication.** If `MLFC_API_KEY` is set, every path except `/health` (including
   `/docs` and `/openapi.json`) requires `X-API-Key`. The comparison is constant-time. Browser
   `OPTIONS` preflight requests bypass the key so CORS can operate. Without a configured key,
-  every endpoint is open.
-- **CORS.** `MLFC_CORS_ORIGINS` is a comma-separated allow-list; the default is `*`.
-  Credentials are not allowed. CORS is the outermost middleware so even 401 responses carry
-  CORS headers.
+  endpoints are open, with one production exception: when `MLFC_ENV=production`, tenant
+  diagnosis reads (summary, recommendations and PDF) return `403` unless a key is configured;
+  `demo`/`BIZ-001` and default reads stay open so the commercial demo works without
+  credentials. The guard does not replace the key middleware: when `MLFC_API_KEY` is set,
+  anonymous calls are still rejected with `401` before reaching it.
+- **CORS.** `MLFC_CORS_ORIGINS` is a comma-separated allow-list and is **empty by default**
+  (same-origin only, no wildcard). The middleware is registered only when at least one origin
+  is configured. Credentials are not allowed. CORS is the outermost middleware so even 401
+  responses carry CORS headers.
 - **Errors.** Unknown product/branch → 404 with the known identifiers; invalid payload,
   horizon or service level → 422; missing/unreadable artifacts → 503 with a `make data &&
   make train` hint; missing/wrong key → 401. Error bodies use FastAPI's `{"detail": "..."}`
@@ -338,8 +380,12 @@ Cross-cutting behavior:
 | `make serve` | Run uvicorn on `0.0.0.0:8000`. | — |
 | `make monitor` | Run the drift CLI against the processed panel. | `artifacts/monitoring/drift_report.json` |
 | `make agent Q="..."` | Ask the assistant a Spanish question. | — |
+| `make diagnostico DIAG_BUSINESS=… DIAG_NAME="…"` | Run the diagnosis and write the one-page PDF. | `output/diagnostico-<slug>-YYYYMMDD.pdf` |
+| `make frontend-install` / `frontend-dev` | Install SPA deps / run the Vite dev server on :5173 (proxies `/api` to :8000). | `frontend/node_modules/` |
+| `make frontend-lint` / `frontend-build` | eslint + prettier check / production build of the SPA. | `frontend/dist/` |
 | `make smoke` | Build quick data and model, then smoke-load the forecaster. | `.ci/` |
-| `make docker-build` | Build the serving image. | Local Docker image |
+| `make docker-build` / `docker-run` | Build the single-container image / run it on :8080. | Local Docker image |
+| `make compose-up` | `docker compose up --build`: SPA + API on http://localhost:8080. | Local Docker image |
 | `make clean` | Remove caches, `.ci/` and `__pycache__`. | Deletes files |
 
 Direct module entry points used by the Makefile:
@@ -350,6 +396,7 @@ Direct module entry points used by the Makefile:
 .venv/bin/python -m src.pipelines.train --data DIR --artifacts DIR [--quick]
 .venv/bin/python -m src.monitoring.drift --data PATH --out PATH [--inject-drift]
 .venv/bin/python -m src.agent.cli "QUESTION"
+.venv/bin/python -m src.reports.cli --business ID --name "NOMBRE" [--out DIR]
 ```
 
 ### 5.5 Configuration
@@ -361,12 +408,13 @@ by the operator (`set -a; source .env; set +a`) rather than merely copied.
 
 | Variable | Default | Effect |
 |---|---|---|
-| `MLFC_ENV` | `dev` | Stored in settings; not currently consumed by behavior. |
-| `MLFC_DATA_DIR` | `data` | Directory containing `processed/` and optional `raw/` metadata. |
+| `MLFC_ENV` | `dev` | Selects the environment. `production` disables ingest unless overridden and makes tenant diagnosis reads require `MLFC_API_KEY`. |
+| `MLFC_ALLOW_INGEST` | unset (true in dev, false in production) | Explicitly enables or disables `POST /api/v1/ingest`; disabled returns `403`. |
+| `MLFC_DATA_DIR` | `data` | Directory containing `processed/`, optional `raw/` metadata and `tenants/`. |
 | `MLFC_ARTIFACTS_DIR` | `artifacts` | Directory containing `models/` and `reports/`. |
 | `MLFC_RANDOM_SEED` | `42` | Random state for training. |
-| `MLFC_API_KEY` | unset | Enables the static `X-API-Key` requirement on all non-health endpoints. |
-| `MLFC_CORS_ORIGINS` | `*` | Comma-separated allowed origins. |
+| `MLFC_API_KEY` | unset | Enables the static `X-API-Key` requirement on all non-health endpoints and authorizes production tenant reads. |
+| `MLFC_CORS_ORIGINS` | empty | Comma-separated allowed origins; empty means same-origin only (no CORS middleware). |
 | `MLFC_MODEL_NAME` | `champion` | Declared in settings; not currently used by the forecaster. |
 | `OPENAI_API_KEY` | unset | Enables LLM mode in the agent. |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible base URL. |
@@ -457,11 +505,16 @@ must be added before a shared production deployment.
 - The optional static API key is a coarse access gate. It is compared in constant time and
   sent in `X-API-Key`; `/health` is intentionally open for liveness probes. When a key is
   configured, the docs endpoints are protected too.
+- In production, tenant diagnosis reads are denied with `403` when no key is configured;
+  only the demo/default panel stays public. This is a guard rail, not multi-tenant isolation:
+  one global key still authorizes every tenant.
 - There is **no** identity, authorization, per-user audit, rate limiting, key rotation or
   TLS termination inside the app. A real deployment should put it behind an authenticating
   gateway and terminate TLS there.
-- CORS defaults to `*` and allows no credentials. Restrict `MLFC_CORS_ORIGINS` in any shared
-  environment.
+- CORS is **empty by default** (same-origin only) and allows no credentials. Set
+  `MLFC_CORS_ORIGINS` to an explicit allow-list in any shared environment.
+- The PDF and CLI never fetch a remote `logoUrl`; remote logo support was removed to close an
+  SSRF vector. Only the wordmark or trusted local image bytes are rendered.
 - Error messages expose known product/branch identifiers to callers who reach the endpoint;
   they do not expose stack traces. The 503 message intentionally includes the configured
   data/artifact directories so an operator can see which mount is wrong.
@@ -524,10 +577,10 @@ promotion. Those are recommendations, not current capabilities.
 | **Artifact lineage** | Registry ties model, dataset hash, metrics and timestamps; reports derive from the same predictions. | `registry.json`, `backtest.json`. | Artifact signing, content-addressed storage and promotion metadata are absent. |
 | **Versioning** | `SCHEMA_VERSION` for the data contract; `schema_version`/model version for artifacts; git tracks data and artifacts. | `schemas.py`, registry. | Model version and registry schema version are conflated in serving; no independent model build number. |
 | **Serving contract** | FastAPI + Pydantic v2, lazy injectable service, OpenAPI, health/readiness, explicit 404/422/503. | `src/api/`. | No versioned API prefix, SLA, rate limiting or request IDs. |
-| **Testing** | 103 offline tests across nine modules; API uses injected fixture models; agent tests mock the LLM. | `tests/`, CI. | No load/performance tests, contract tests against a live exporter, or mutation testing. |
-| **CI** | GitHub Actions: Ruff, pytest, quick data/train/drift/smoke, artifact upload. | `.github/workflows/ci.yml`. | No Docker build, deployment, security scan or scheduled run. |
+| **Testing** | 171 offline tests across the module suite; API uses injected fixture models; agent tests mock the LLM. | `tests/`, CI. | No load/performance tests, contract tests against a live exporter, or mutation testing. |
+| **CI** | GitHub Actions: Ruff, pytest, quick data/train/drift/smoke, frontend lint/build and a Docker/nginx smoke. | `.github/workflows/ci.yml`. | No deployment, security scan or scheduled run. |
 | **Monitoring** | PSI + KS sidecar, explicit thresholds, JSON report, chronological split, injected-shift demo. | `drift.py`, drift report. | Univariate, no labels, no alerting, no automatic retraining. |
-| **Security and privacy** | Synthetic-only data, no ERP credentials, optional static API key, non-root image, `.env` ignored. | `README`, Dockerfile, config. | No OAuth/RBAC/rate limiting, default `*` CORS, no secret manager. |
+| **Security and privacy** | Synthetic-only data, no ERP credentials, optional static API key, production tenant-read guard, ingest off by default in production, empty CORS default, non-root image, `.env` ignored. | `README`, Dockerfile, config. | No OAuth/RBAC/rate limiting, no secret manager. |
 | **Documentation and governance** | SPEC, data contract, ADRs, architecture and executive README. | `docs/`, `README.md`. | No model card, risk register or data-retention policy. |
 | **Rollback** | Versioned artifacts and immutable container; redeploy the previous image. | Registry + Dockerfile. | No automated promotion, canary or rollback workflow. |
 
@@ -540,9 +593,10 @@ decision:
 1. **Missing ADR-009.** `src/pipelines/forecast.py` refers to "ADR-009" for the 70/30
    planning blend, but `docs/DECISIONS.md` contains only ADR-001 to ADR-008. The decision is
    documented in `impact.py` and in §4.3; the ADR record is absent.
-2. **Unused settings.** `MLFC_MODEL_NAME` and `MLFC_ENV` are parsed into `Settings` but are
-   not consumed by the forecaster or API. `.env.example` describes `MLFC_MODEL_NAME` as
-   resolving the champion, which is not currently true.
+2. **Unused setting.** `MLFC_MODEL_NAME` is parsed into `Settings` but is not consumed by the
+   forecaster; `.env.example` describes it as resolving the champion, which is not currently
+   true. `MLFC_ENV` is consumed: it selects the ingest default and the production tenant-read
+   guard.
 3. **No dotenv loading.** `.env.example` says to copy it to `.env`, but the code reads only
    `os.getenv` and there is no dotenv dependency. Operators must export/source the file.
 4. **`scipy` is an implicit dependency.** `drift.py` imports `scipy.stats`, but `pyproject.toml`
@@ -568,7 +622,7 @@ decision:
 - [`SPEC.md`](SPEC.md) — §4 defines the public module APIs; §5 defines the registry shape;
   §6–§7 define coding standards and testing requirements.
 - [`DATA_CONTRACT.md`](DATA_CONTRACT.md) — §4 versioning, §6 data dictionary, §7 Asviin
-  projection, §8 validation boundary.
+  origin projection, §8 validation boundary.
 - [`DECISIONS.md`](DECISIONS.md) — ADR-001 through ADR-008.
 - [`../artifacts/models/registry.json`](../artifacts/models/registry.json) — champion
   manifest and metrics.

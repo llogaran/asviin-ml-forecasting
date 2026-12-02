@@ -1,4 +1,4 @@
-# SPEC — Authoritative build contract for `asviin-ml-forecasting`
+# SPEC — Authoritative build contract for Soberana IA — Reabasto Inteligente
 
 > **Audience:** all build agents (and the coordinator). Read this before writing code.
 > **Rule:** if this document and your intuition disagree, this document wins. If this
@@ -9,16 +9,18 @@
 
 ## 0. Context and guardrails
 
-- The project is an **AI/MLOps extension of Asviin**, a real ERP (Vue 3 frontend, Firebase
-  Cloud Functions backend, Firestore NoSQL). Asviin v2 lives in its private monorepo
-  (`asviin/` frontend and `functions/asviinV2/` backend); read it only for schema fidelity,
-  never modify it.
+- The project is **Soberana IA — Reabasto Inteligente**, an AI/MLOps product for inventory
+  replenishment in SME retail. Its canonical data contract was born from **Asviin**, a real
+  ERP (Vue 3 frontend, Firebase Cloud Functions backend, Firestore NoSQL). Asviin v2 lives
+  in its private monorepo (`asviin/` frontend and `functions/asviinV2/` backend); read it
+  only for schema fidelity, never modify it. Asviin is the origin of the contract, not a
+  runtime dependency or a user-facing brand.
 - **Data is 100% synthetic.** Never copy, reference, export or embed real client data,
   backups, credentials or `.env` files. The synthetic generator is itself a deliverable.
-- Business context: multi-branch ERP for SME plastic recyclers/transformers in **Mexico**,
-  currency **MXN**, timezone **America/Mexico_City**.
-- The ML layer must stay **decoupled** from the ERP: CSV data contract + API. No imports
-  from Asviin, no Firestore access in this repo.
+- Business context: multi-branch SME retail in **Mexico** (the committed reference dataset
+  models a hardware store), currency **MXN**, timezone **America/Mexico_City**.
+- The ML layer must stay **decoupled** from the origin ERP: CSV data contract + API. No
+  imports from Asviin, no Firestore access in this repo.
 - Code, docstrings, comments, docs and commit-ready files are written in **English**.
   The user-facing chat summary is Spanish; that is the coordinator's job, not yours.
 - Repository root: the checkout of this repository. All paths below are relative to it.
@@ -33,8 +35,10 @@ notebooks/              01_eda.ipynb, 02_modeling.ipynb, 03_explainability.ipynb
 src/config.py           DONE — do not modify
 src/data_contracts/     DONE — do not modify
 src/pipelines/          synthetic_generator.py, etl.py, features.py, train.py,
-                        forecast.py, impact.py
-src/api/                __init__.py, app.py, models.py, service.py
+                        forecast.py, impact.py, ingest.py
+src/api/                __init__.py, app.py, models.py, service.py, v1.py
+src/diagnosis/          __init__.py, models.py, service.py
+src/reports/            __init__.py, pdf.py, cli.py
 src/monitoring/         __init__.py, drift.py
 src/agent/              __init__.py, agent.py, cli.py
 tests/                  one test module per area
@@ -66,6 +70,7 @@ are **owned by the coordinator**. Never edit them; report needed changes instead
   - `python -m src.pipelines.train --data DIR --artifacts DIR [--quick]`
   - `python -m src.monitoring.drift --data PATH --out PATH [--inject-drift]`
   - `python -m src.agent.cli "QUESTION"`
+  - `python -m src.reports.cli --business ID --name "NOMBRE" [--out DIR]` (no `--logo-url`)
 
 ## 3. Canonical data contracts (CSV)
 
@@ -267,14 +272,28 @@ def detect_drift(reference, current, features: list[str] | None = None) -> dict
 ### 4.7 `src/api/`
 Files: `__init__.py`, `models.py` (Pydantic request/response models), `service.py`
 (`ForecastService` with `list_products`, `forecast`, `recommend`, `model_info`, lazy
-loading, injectable data/artifacts dirs), `app.py` (`create_app(service=None) -> FastAPI`,
-module-level `app`).
+loading, injectable data/artifacts dirs), `v1.py` (`build_v1_router`, the M9/M9.1
+endpoints), `app.py` (`create_app(service=None) -> FastAPI`, module-level `app`).
 Endpoints: `GET /health`, `GET /ready`, `GET /model`, `GET /products?q=`,
-`POST /forecast`, `POST /recommendation`, `GET /metrics`.
+`POST /forecast`, `POST /recommendation`, `GET /metrics`, plus the versioned
+`POST /api/v1/ingest`, `GET /api/v1/diagnosis/summary`,
+`GET /api/v1/diagnosis/recommendations`, `POST /api/v1/diagnosis/pdf` and
+`POST /api/v1/agent/chat`.
 - Auth: if `settings.api_key` is set, every endpoint except `/health` requires
-  `X-API-Key` (401 otherwise). CORS from `settings.cors_origins`.
-- Errors: unknown product/branch → 404 with clear Spanish-friendly English message;
-  validation → 422; missing model → 503.
+  `X-API-Key` (401 otherwise); the key middleware behavior is unchanged by M9.
+  Without a key, production (`MLFC_ENV=production`) tenant diagnosis reads return
+  403; `demo`/`BIZ-001`/absent stay open.
+- CORS: `settings.cors_origins` comes from `MLFC_CORS_ORIGINS`, **empty by
+  default** (same-origin only). The middleware is registered only when the list
+  is non-empty.
+- Ingest: `MLFC_ALLOW_INGEST` defaults to true in dev and false when
+  `MLFC_ENV=production`; when disabled, `POST /api/v1/ingest` → 403.
+- Diagnosis ids use the shared slug regex; invalid → 422, unknown tenant → 404.
+  Date ranges are parsed and invalid dates → 422. PDF accepts `businessId`,
+  `businessName` and optional `dateRange`; it has **no** `logoUrl` and never
+  fetches remote assets.
+- Errors: unknown product/branch → 404 with a clear message; validation → 422;
+  missing model → 503.
 - `/metrics`: JSON counters (`requests_total`, `forecast_requests`,
   `recommendation_requests`, `errors_total`, `uptime_seconds`).
 - Request/response examples must match README and Pydantic models.
@@ -346,7 +365,8 @@ Files: `__init__.py`, `agent.py` (`def answer(question: str, forecaster=None) ->
 - Training tests: quick mode runs on a tiny dataset, registry/ artifacts written, metrics
   present.
 - API tests: health, 401 with key, 404 unknown product, 422 invalid horizon, forecast
-  shape, recommendation math.
+  shape, recommendation math; `/api/v1` ingest, diagnosis and PDF contracts; production
+  tenant reads without a key → 403 while demo stays 200.
 - Drift tests: stable split → not `drift`; injected shift → drift detected.
 - Agent tests: recommendation intent, unknown product clarification, no network.
 - Keep the whole suite under ~90 seconds on a laptop and under ~2 minutes in CI.
