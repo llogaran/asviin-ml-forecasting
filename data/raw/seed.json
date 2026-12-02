@@ -13,11 +13,11 @@
   "n_products": 20,
   "row_counts": {
     "branches": 3,
-    "economic_events": 35594,
-    "pending_sales": 2983,
+    "economic_events": 36948,
+    "pending_sales": 3187,
     "products": 20,
-    "recipes": 10,
-    "stock_movements": 39110
+    "recipes": 9,
+    "stock_movements": 38591
   },
   "schema_version": "1.0.0",
   "seed": 42,

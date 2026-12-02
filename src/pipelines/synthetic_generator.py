@@ -1,6 +1,6 @@
-"""Deterministic synthetic ERP dataset for a Mexican plastic recycler/transformer.
+"""Deterministic synthetic ERP dataset for a Mexican ferretería (hardware store).
 
-The ML project must never depend on real Asviin data, so this module is itself a
+The ML project must never depend on real tenant data, so this module is itself a
 deliverable: it produces the six canonical raw CSVs (products, branches, recipes,
 economic events, stock movements, pending sales) plus a ``seed.json`` with the
 deterministic generation parameters (no timestamps, so two runs of the same seed
@@ -11,13 +11,16 @@ Business realism (documented in ``docs/DATA_CONTRACT.md`` by the coordinator):
 * One business (``BIZ-001``) with up to three branches and volume multipliers
   1.0 / 0.62 / 0.38 (``B-01`` Matriz Centro, ``B-02`` Sucursal Norte,
   ``B-03`` Bodega Sur).
-* 20 catalog products: 6 ingredients (feedstock, flakes, pellets, additive) and
-  14 sellables; the first 5 sellables have a bill of materials. Ingredients are
-  mostly consumed internally but keep a small direct-sale channel to other
-  recyclers, so every product/branch series carries some demand. Reduced runs
-  (``n_products`` < 20) take prefixes of each catalog and scale the recipe count.
-* Demand follows weekly seasonality (Thu-Sat uplift), a December peak (~1.4x),
-  a May dip (~0.85x), a March-April recycling peak, and a +3%/quarter trend.
+* 20 catalog products: 6 ingredients (tornillería, cable, tubo, bisagra,
+  sellador) and 14 sellables; the first 5 sellables are kits with a bill of
+  materials. Ingredients are mostly consumed internally but keep a small
+  direct-sale channel of loose hardware, so every product/branch series carries
+  some demand. Reduced runs (``n_products`` < 20) take prefixes of each catalog
+  and scale the recipe count.
+* Demand follows weekly seasonality (Thu-Sat uplift), a December peak (~1.35x),
+  a May dip (~0.95x), no March-April recycling peak, and a +3%/quarter trend.
+  Per-product ``month_factors`` add the rain-season impermeabilizante peak
+  (P-018, P-010) and the year-end paint peak (P-009, P-019).
 * Roughly 8% of calendar days run a catalog-wide promotion with a 16-25%
   discount (always below the ETL's ``< 0.85 * price`` promo threshold), 2% of
   sale lines are cancelled and pending sales represent ~10% of latent demand.
@@ -25,6 +28,11 @@ Business realism (documented in ``docs/DATA_CONTRACT.md`` by the coordinator):
   stock, replenishment arrives after the product lead time, recipe products are
   produced twice a week from their BOM inputs, and occasional waste is recorded.
   ``stock_after`` is therefore never negative and every foreign key is valid.
+* A few slow-moving sellables (P-011 kit de herrajes, P-016 taladro) start with
+  an oversized opening inventory via ``opening_stock_multiplier``; their daily
+  demand stays tiny, so the diagnosis reports them as dormant capital instead of
+  a SKU that sells out. The multiplier only affects the day-zero opening
+  movement, never demand or replenishment.
 
 Reduced runs remap BOM inputs onto the available ingredient prefix so the
 dataset is always FK-consistent.
@@ -64,18 +72,18 @@ QUARTER_DAYS = 91.25
 
 _WEEKDAY_FACTORS = (0.92, 0.96, 1.00, 1.12, 1.20, 1.15, 0.55)
 _MONTH_FACTORS = {
-    1: 1.02,
-    2: 0.98,
-    3: 1.14,
-    4: 1.10,
-    5: 0.85,
-    6: 1.00,
-    7: 0.99,
+    1: 1.00,
+    2: 0.97,
+    3: 1.00,
+    4: 1.01,
+    5: 0.95,
+    6: 1.02,
+    7: 1.02,
     8: 1.01,
     9: 1.00,
-    10: 1.06,
-    11: 1.10,
-    12: 1.40,
+    10: 1.03,
+    11: 1.08,
+    12: 1.35,
 }
 _PAYMENT_METHODS = ("efectivo", "transferencia", "tarjeta", "credito")
 _PAYMENT_WEIGHTS = (0.45, 0.30, 0.20, 0.05)
@@ -97,6 +105,8 @@ class _ProductSpec:
     base_volume: float
     demand_pattern: str
     recipe: tuple[tuple[int, float], ...] = ()
+    month_factors: tuple[tuple[int, float], ...] = ()
+    opening_stock_multiplier: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -123,6 +133,8 @@ class _SimProduct:
     abc_class: str
     safety_stock: float
     recipe_inputs: tuple[tuple[str, float], ...] = ()
+    month_factors: tuple[tuple[int, float], ...] = ()
+    opening_stock_multiplier: float = 1.0
 
 
 _BRANCHES: tuple[_BranchSpec, ...] = (
@@ -131,156 +143,139 @@ _BRANCHES: tuple[_BranchSpec, ...] = (
     _BranchSpec("B-03", "Bodega Sur", "Sur", 0.38),
 )
 
-# Ingredients are primarily consumed by recipes, but recyclers also sell flakes,
-# pellets and surplus feedstock to other transformers, so each ingredient keeps a
-# small direct-sale volume. That keeps every product/branch series alive in the
-# modeling grain without turning ingredients into mainstream revenue lines.
+# Ingredients are primarily consumed by the kit recipes, but a hardware store
+# also sells loose screws, cable by the meter, PVC pipe and acrylic sealer, so
+# each ingredient keeps a small direct-sale volume. That keeps every
+# product/branch series alive in the modeling grain without turning raw
+# materials into mainstream revenue lines.
 _INGREDIENT_CATALOG: tuple[_ProductSpec, ...] = (
-    _ProductSpec("Botella PET post-consumo compactada", "Materia Prima", "kg", 6.80, 4.50, 8, 1.20, "smooth"),
-    _ProductSpec("Hojuela de PET reciclado transparente", "Materia Prima", "kg", 12.40, 8.20, 6, 0.90, "smooth"),
-    _ProductSpec("Hojuela de PEAD reciclado", "Materia Prima", "kg", 14.60, 10.10, 5, 0.70, "intermittent"),
-    _ProductSpec("Pellet de polipropileno reciclado", "Materia Prima", "kg", 18.90, 13.20, 12, 0.50, "intermittent"),
-    _ProductSpec("Film de polietileno post-industrial", "Materia Prima", "kg", 9.80, 6.10, 9, 0.40, "lumpy"),
-    _ProductSpec("Aditivo estabilizante UV", "Insumos", "l", 82.00, 58.00, 14, 0.25, "lumpy"),
+    _ProductSpec('Tornillo suelto 1/4 x 2"', "Tornillería", "pza", 1.80, 1.10, 5, 8.0, "smooth"),
+    _ProductSpec('Clavo suelto 2 1/2"', "Tornillería", "kg", 42.00, 28.00, 5, 2.5, "intermittent"),
+    _ProductSpec(
+        "Cable THHN calibre 12 por metro", "Eléctrico", "m", 14.50, 9.80, 4, 12.0, "smooth"
+    ),
+    _ProductSpec(
+        'Tubo PVC sanitario 1/2" por metro', "Plomería", "m", 9.90, 6.20, 4, 9.0, "smooth"
+    ),
+    _ProductSpec('Bisagra suelta 3"', "Herrajes", "pza", 9.50, 6.00, 7, 2.5, "intermittent"),
+    _ProductSpec("Sellador acrílico a granel", "Pintura", "l", 85.00, 58.00, 7, 0.6, "lumpy"),
 )
 
+# The first five sellables are kits and therefore carry a bill of materials; the
+# recipe positions are 0-based indexes into the ingredient catalog above
+# (3 = tubo PVC, 5 = sellador, 2 = cable, 0 = tornillo, 4 = bisagra).
 _SELLABLE_CATALOG: tuple[_ProductSpec, ...] = (
     _ProductSpec(
-        "Bolsa de basura PEAD 60 x 90 cm",
-        "Producto Terminado",
+        "Kit de instalación de lavabo",
+        "Plomería",
         "pza",
-        3.40,
-        2.30,
-        5,
-        14.0,
-        "smooth",
-        ((2, 0.03), (5, 0.01)),
+        349.00,
+        240.00,
+        7,
+        1.2,
+        "intermittent",
+        ((3, 1.5), (5, 0.2)),
     ),
     _ProductSpec(
-        "Bolsa de basura PEAD 90 x 120 cm",
-        "Producto Terminado",
+        "Kit eléctrico básico",
+        "Eléctrico",
         "pza",
-        4.95,
-        3.35,
-        5,
-        9.0,
-        "smooth",
-        ((2, 0.05), (5, 0.01)),
+        259.00,
+        170.00,
+        6,
+        1.0,
+        "intermittent",
+        ((2, 5.0), (0, 2.0)),
     ),
     _ProductSpec(
-        "Tarima de plástico reciclado 1.2 x 1.0 m",
-        "Producto Terminado",
+        "Kit de pintura 4L",
+        "Pintura",
         "pza",
-        248.00,
-        176.00,
+        480.00,
+        330.00,
+        7,
+        1.0,
+        "intermittent",
+        ((5, 0.5), (0, 2.0)),
+        ((11, 1.3), (12, 1.6)),
+    ),
+    _ProductSpec(
+        "Kit de impermeabilizante 19L",
+        "Impermeabilizante",
+        "pza",
+        1750.00,
+        1250.00,
         10,
-        1.6,
-        "smooth",
-        ((3, 7.50), (4, 1.20)),
-    ),
-    _ProductSpec(
-        "Caja apilable de plástico reciclado 60 L",
-        "Producto Terminado",
-        "pza",
-        172.00,
-        121.00,
-        8,
-        2.2,
-        "intermittent",
-        ((3, 2.10), (4, 0.50)),
-    ),
-    _ProductSpec(
-        "Contenedor industrial de plástico reciclado 240 L",
-        "Producto Terminado",
-        "pza",
-        895.00,
-        642.00,
-        15,
-        0.35,
+        0.6,
         "lumpy",
-        ((2, 11.50), (4, 0.90)),
+        ((5, 1.0),),
+        ((5, 1.6), (6, 1.5)),
     ),
     _ProductSpec(
-        "Tubería PVC sanitaria 1/2 pulgada",
-        "Producto Terminado",
+        "Kit de herrajes",
+        "Herrajes",
         "pza",
-        42.50,
-        29.20,
-        4,
-        8.5,
-        "smooth",
-    ),
-    _ProductSpec(
-        "Tubería PVC sanitaria 2 pulgadas",
-        "Producto Terminado",
-        "pza",
-        118.00,
-        83.00,
-        4,
-        3.0,
+        129.00,
+        85.00,
+        6,
+        0.02,
         "intermittent",
+        ((4, 2.0), (0, 8.0)),
+        (),
+        # Slow movers open with oversized inventory so the diagnosis reports
+        # real dormant capital instead of a starved SKU. The multiplier scales
+        # only the day-zero stock and is calibrated for the demo dataset.
+        200.0,
     ),
-    _ProductSpec("Perfil de poliestireno 2 m", "Producto Terminado", "pza", 36.00, 24.80, 6, 1.2, "lumpy"),
     _ProductSpec(
-        "Lámina de PEAD reciclado 1.2 x 2.4 m",
-        "Producto Terminado",
+        "Martillo de uña 16 oz", "Herramienta manual", "pza", 189.00, 128.00, 6, 3.5, "smooth"
+    ),
+    _ProductSpec(
+        'Desarmador plano 6"', "Herramienta manual", "pza", 79.00, 49.00, 5, 4.0, "smooth"
+    ),
+    _ProductSpec(
+        'Llave ajustable 10"', "Herramienta manual", "pza", 149.00, 98.00, 6, 2.0, "intermittent"
+    ),
+    _ProductSpec("Cinta métrica 5 m", "Herramienta manual", "pza", 89.00, 55.00, 5, 3.0, "smooth"),
+    _ProductSpec(
+        "Taladro inalámbrico 12V",
+        "Herramienta eléctrica",
         "pza",
-        410.00,
-        288.00,
-        9,
-        0.5,
+        1290.00,
+        950.00,
+        10,
+        0.02,
         "lumpy",
+        (),
+        (),
+        150.0,
     ),
+    _ProductSpec('Brocha 3"', "Pintura", "pza", 35.00, 18.00, 4, 4.0, "smooth"),
     _ProductSpec(
-        "Rollo de fleje PET reciclado 1 kg",
-        "Producto Terminado",
+        "Impermeabilizante acrílico 5 años 19L",
+        "Impermeabilizante",
         "pza",
-        28.00,
-        19.40,
-        6,
-        2.6,
-        "intermittent",
+        1650.00,
+        1180.00,
+        10,
+        0.8,
+        "lumpy",
+        (),
+        ((5, 2.2), (6, 2.0), (7, 1.3)),
     ),
     _ProductSpec(
-        "Hojuela de PET grado alimenticio",
-        "Materia Prima",
-        "kg",
-        16.80,
-        11.90,
-        8,
-        6.0,
-        "smooth",
-    ),
-    _ProductSpec(
-        "Bolsa reutilizable de supermercado",
-        "Consumibles",
+        "Pintura vinílica blanca 4L",
+        "Pintura",
         "pza",
-        6.90,
-        4.65,
-        5,
-        1.8,
+        420.00,
+        290.00,
+        7,
+        2.0,
         "intermittent",
+        (),
+        ((11, 1.4), (12, 1.8)),
     ),
-    _ProductSpec(
-        "Cubeta de plástico reciclado 20 L",
-        "Producto Terminado",
-        "pza",
-        58.00,
-        40.00,
-        5,
-        1.4,
-        "intermittent",
-    ),
-    _ProductSpec(
-        "Bolsa comercial biodegradable 40 x 50 cm",
-        "Consumibles",
-        "pza",
-        2.15,
-        1.48,
-        6,
-        3.2,
-        "intermittent",
-    ),
+    _ProductSpec("Foco LED 9W", "Eléctrico", "pza", 39.00, 22.00, 6, 5.0, "smooth"),
 )
 
 
@@ -389,6 +384,8 @@ def _build_products(n_products: int) -> tuple[list[_SimProduct], list[dict[str, 
                 has_recipe=False,
                 abc_class="C",
                 safety_stock=0.0,
+                month_factors=spec.month_factors,
+                opening_stock_multiplier=spec.opening_stock_multiplier,
             )
         )
 
@@ -410,6 +407,8 @@ def _build_products(n_products: int) -> tuple[list[_SimProduct], list[dict[str, 
                 has_recipe=False,
                 abc_class=abc_classes[index],
                 safety_stock=safety,
+                month_factors=spec.month_factors,
+                opening_stock_multiplier=spec.opening_stock_multiplier,
             )
         )
 
@@ -419,7 +418,9 @@ def _build_products(n_products: int) -> tuple[list[_SimProduct], list[dict[str, 
         for index in range(min(n_recipes, n_sellables)):
             output = products[sellable_offset + index]
             mapped = _resolve_recipe(sellable_specs[index].recipe, n_ingredients)
-            inputs = tuple((products[position].product_id, quantity) for position, quantity in mapped)
+            inputs = tuple(
+                (products[position].product_id, quantity) for position, quantity in mapped
+            )
             declared_inputs[output.product_id] = inputs
             recipe_id = f"R-{index + 1:03d}"
             for input_product_id, quantity_per_unit in inputs:
@@ -502,8 +503,14 @@ def _draw_demand(rng: random.Random, pattern: str, mean: float, unit: str) -> fl
 class _Simulator:
     """Event-driven inventory simulation; one instance per generated dataset."""
 
-    def __init__(self, products: list[_SimProduct], branches: tuple[_BranchSpec, ...], days: int,
-                 start_date: date, seed: int) -> None:
+    def __init__(
+        self,
+        products: list[_SimProduct],
+        branches: tuple[_BranchSpec, ...],
+        days: int,
+        start_date: date,
+        seed: int,
+    ) -> None:
         self.products = products
         self.branches = branches
         self.days = days
@@ -518,7 +525,7 @@ class _Simulator:
         ]
         self.purchased_ids = {product.product_id for product in self.purchased_sellables}
         self.waste_products = list(products)
-        # Ingredient outflow = BOM consumption + small direct sales to other recyclers.
+        # Ingredient outflow = BOM consumption + direct sales of loose hardware.
         self.ingredient_outflow_rates: dict[tuple[str, str], float] = {}
         for branch in branches:
             for ingredient in self.ingredients:
@@ -549,8 +556,12 @@ class _Simulator:
         return QUARTER_GROWTH ** (day_index / QUARTER_DAYS)
 
     @staticmethod
-    def _seasonality(day: date) -> float:
-        return _WEEKDAY_FACTORS[day.weekday()] * _MONTH_FACTORS[day.month]
+    def _seasonality(product: _SimProduct, day: date) -> float:
+        factor = _WEEKDAY_FACTORS[day.weekday()] * _MONTH_FACTORS[day.month]
+        for month, multiplier in product.month_factors:
+            if month == day.month:
+                factor *= multiplier
+        return factor
 
     def _safety(self, product: _SimProduct, branch: _BranchSpec) -> float:
         return max(0.0, product.safety_stock * branch.multiplier)
@@ -609,13 +620,24 @@ class _Simulator:
                 else:
                     rate = product.base_volume * branch.multiplier
                     safety = self._safety(product, branch)
-                    quantity = rate * (product.lead_time_days + 7.0) + safety
+                    # Slow movers open with deliberately oversized inventory;
+                    # their tiny demand never replenishes enough to sell it down.
+                    quantity = (
+                        rate * (product.lead_time_days + 7.0) + safety
+                    ) * product.opening_stock_multiplier
                 quantity = max(_ceil_units(product.unit, quantity), 1.0)
                 key = (branch.branch_id, product.product_id)
                 self.stock[key] = quantity
                 self._movement(
-                    branch, product, self.start_date, 7, "entrada", "ajuste_manual",
-                    quantity, quantity, "inventario inicial",
+                    branch,
+                    product,
+                    self.start_date,
+                    7,
+                    "entrada",
+                    "ajuste_manual",
+                    quantity,
+                    quantity,
+                    "inventario inicial",
                 )
 
     def _receive_arrivals(self, branch: _BranchSpec, day_index: int, day: date) -> None:
@@ -628,7 +650,14 @@ class _Simulator:
             new_stock = round(self.stock.get(key, 0.0) + quantity, 2)
             self.stock[key] = _quantize(product.unit, new_stock)
             self._movement(
-                branch, product, day, 8, "entrada", "compra", quantity, self.stock[key],
+                branch,
+                product,
+                day,
+                8,
+                "entrada",
+                "compra",
+                quantity,
+                self.stock[key],
                 "reabasto de inventario",
             )
             self.events.append(
@@ -673,19 +702,36 @@ class _Simulator:
             for input_id, quantity_per_unit in product.recipe_inputs:
                 ingredient = self.product_by_id[input_id]
                 available = self.stock.get((branch.branch_id, input_id), 0.0)
-                consumed = min(round(produced * quantity_per_unit, 2), available)
+                # Quantize to the input unit so piece-based ingredients never
+                # accumulate fractional stock in reduced runs where a BOM is
+                # remapped onto a shorter ingredient prefix.
+                consumed = min(_quantize(ingredient.unit, produced * quantity_per_unit), available)
                 if consumed <= 0:
                     continue
                 new_stock = round(available - consumed, 2)
                 self.stock[(branch.branch_id, input_id)] = max(0.0, new_stock)
                 self._movement(
-                    branch, ingredient, day, 9, "salida", "produccion", consumed,
-                    self.stock[(branch.branch_id, input_id)], "consumo de BOM",
+                    branch,
+                    ingredient,
+                    day,
+                    9,
+                    "salida",
+                    "produccion",
+                    consumed,
+                    self.stock[(branch.branch_id, input_id)],
+                    "consumo de BOM",
                 )
             self.stock[key] = _quantize(product.unit, stock + produced)
             self._movement(
-                branch, product, day, 9, "entrada", "produccion", produced,
-                self.stock[key], "lote de produccion",
+                branch,
+                product,
+                day,
+                9,
+                "entrada",
+                "produccion",
+                produced,
+                self.stock[key],
+                "lote de produccion",
             )
             self.events.append(
                 {
@@ -713,7 +759,7 @@ class _Simulator:
         lines: list[dict] = []
         for product in self.products:
             key = (branch.branch_id, product.product_id)
-            mean = self._demand_rate(product, branch, day_index) * self._seasonality(day)
+            mean = self._demand_rate(product, branch, day_index) * self._seasonality(product, day)
             demand = _draw_demand(self.rng, product.demand_pattern, mean, product.unit)
             if demand <= 0:
                 continue
@@ -727,9 +773,7 @@ class _Simulator:
                 # (unit_price < 0.85 * price_mxn) is always true and the discount
                 # stays within the documented 10-25% band after rounding.
                 lower_bound = math.ceil(product.price_mxn * 0.75 * 100.0) / 100.0
-                upper_bound = (
-                    math.floor(product.price_mxn * 0.85 * 100.0 - 1e-6) / 100.0
-                )
+                upper_bound = math.floor(product.price_mxn * 0.85 * 100.0 - 1e-6) / 100.0
                 unit_price = min(
                     max(round(product.price_mxn * (1.0 - discount), 2), lower_bound),
                     upper_bound,
@@ -741,13 +785,18 @@ class _Simulator:
             if not cancelled:
                 self.stock[key] = _quantize(product.unit, max(0.0, stock - sold))
                 self._movement(
-                    branch, product, day, 13, "salida", "venta_manual", sold,
-                    self.stock[key], "",
+                    branch,
+                    product,
+                    day,
+                    13,
+                    "salida",
+                    "venta_manual",
+                    sold,
+                    self.stock[key],
+                    "",
                 )
             payment_method = self.rng.choices(_PAYMENT_METHODS, weights=_PAYMENT_WEIGHTS)[0]
-            customer_id = (
-                f"C-{self.rng.randint(1, 240):04d}" if payment_method == "credito" else ""
-            )
+            customer_id = f"C-{self.rng.randint(1, 240):04d}" if payment_method == "credito" else ""
             self.daily_demand[(branch.branch_id, product.product_id, day)] = demand
             lines.append(
                 {
@@ -800,8 +849,15 @@ class _Simulator:
                 continue
             self.stock[key] = _quantize(product.unit, max(0.0, stock - quantity))
             self._movement(
-                branch, product, day, 17, "salida", "merma", quantity,
-                self.stock[key], "merma de almacen",
+                branch,
+                product,
+                day,
+                17,
+                "salida",
+                "merma",
+                quantity,
+                self.stock[key],
+                "merma de almacen",
             )
             self.events.append(
                 {
@@ -830,10 +886,9 @@ class _Simulator:
             key = (branch.branch_id, product.product_id)
             safety = self._safety(product, branch)
             if product.is_ingredient:
-                rate = (
-                    self.ingredient_outflow_rates[(branch.branch_id, product.product_id)]
-                    * self._trend(day_index)
-                )
+                rate = self.ingredient_outflow_rates[
+                    (branch.branch_id, product.product_id)
+                ] * self._trend(day_index)
                 if rate <= 0:
                     continue
                 reorder_point = rate * (product.lead_time_days + 10.0) + safety
@@ -1054,9 +1109,7 @@ def generate_dataset(
         "n_branches": n_branches,
         "currency": "MXN",
         "timezone": TIMEZONE_NAME,
-        "branch_multipliers": {
-            branch.branch_id: branch.multiplier for branch in branches
-        },
+        "branch_multipliers": {branch.branch_id: branch.multiplier for branch in branches},
         "row_counts": {
             "products": len(product_rows),
             "branches": len(branch_rows),
@@ -1073,14 +1126,20 @@ def generate_dataset(
     )
     paths["seed"] = seed_path
     LOGGER.info(
-        "Generated %s rows under %s", {name: row_count for name, row_count in seed_payload["row_counts"].items()}, raw_dir
+        "Generated %s rows under %s",
+        {name: row_count for name, row_count in seed_payload["row_counts"].items()},
+        raw_dir,
     )
     return paths
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate the deterministic Asviin synthetic dataset.")
-    parser.add_argument("--out", required=True, help="Output directory; raw CSVs are written to OUT/raw.")
+    parser = argparse.ArgumentParser(
+        description="Generate the deterministic synthetic ferretería dataset."
+    )
+    parser.add_argument(
+        "--out", required=True, help="Output directory; raw CSVs are written to OUT/raw."
+    )
     parser.add_argument("--days", type=int, default=1096)
     parser.add_argument("--products", type=int, default=20)
     parser.add_argument("--branches", type=int, default=3)

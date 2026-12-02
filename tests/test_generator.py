@@ -61,7 +61,7 @@ def test_product_and_recipe_realism(dataset: dict[str, Path]) -> None:
     assert int(products["has_recipe"].sum()) == 2
     assert not (products["is_ingredient"].astype(bool) & products["has_recipe"].astype(bool)).any()
     cost_ratio = products["cost_mxn"] / products["price_mxn"]
-    assert cost_ratio.between(0.55, 0.80).all()
+    assert cost_ratio.between(0.50, 0.80).all()
     assert products["price_mxn"].gt(0).all()
     assert products["lead_time_days"].between(3, 21).all()
     assert products["safety_stock"].ge(0).all()
@@ -93,11 +93,13 @@ def test_full_catalog_shape_and_branches(full_dataset: dict[str, Path]) -> None:
     active = sales[sales["is_cancelled"] == 0]
     assert set(active["product_id"]) == set(products["product_id"])
     ingredient_ids = set(products.loc[products["is_ingredient"] == 1, "product_id"])
-    ingredient_share = (
-        active.loc[active["product_id"].isin(ingredient_ids), "quantity"].sum()
-        / active["quantity"].sum()
-    )
-    assert 0.01 < float(ingredient_share) < 0.20
+    ingredient_rows = active[active["product_id"].isin(ingredient_ids)]
+    # Loose hardware (screws, cable, pipe) is high-volume in units...
+    assert 0.30 < float(ingredient_rows["quantity"].sum() / active["quantity"].sum()) < 0.75
+    # ...but keeps a small share of revenue: kits and tools drive the business.
+    ingredient_revenue = (ingredient_rows["quantity"] * ingredient_rows["unit_price_mxn"]).sum()
+    total_revenue = (active["quantity"] * active["unit_price_mxn"]).sum()
+    assert 0.02 < float(ingredient_revenue / total_revenue) < 0.15
 
 
 def test_branch_volume_multipliers(full_dataset: dict[str, Path]) -> None:
@@ -150,7 +152,9 @@ def test_no_negative_stock_and_balanced_running_stock(dataset: dict[str, Path]) 
     movements = pd.read_csv(dataset["stock_movements"])
     assert (movements["stock_after"] >= 0).all()
     assert (movements["quantity"] > 0).all()
-    signed = movements["quantity"].where(movements["direction"] == "entrada", -movements["quantity"])
+    signed = movements["quantity"].where(
+        movements["direction"] == "entrada", -movements["quantity"]
+    )
     ordered = movements.assign(signed=signed).sort_values(["movement_ts", "movement_id"])
     ordered["running"] = ordered.groupby(SERIES_KEY)["signed"].cumsum()
     assert ((ordered["running"] - ordered["stock_after"]).abs() <= 0.011).all()
@@ -235,19 +239,54 @@ def test_weekly_and_annual_seasonality(full_dataset: dict[str, Path]) -> None:
     monthly = frame.groupby("month")["units"].mean()
     relative = monthly / monthly.mean()
     assert 1.15 < relative.loc[12] < 1.65
-    assert 0.65 < relative.loc[5] < 0.95
-    march_april = frame.loc[frame["month"].isin([3, 4]), "units"].mean()
-    assert march_april > monthly.loc[5] * 1.08
-    january_february = frame.loc[frame["month"].isin([1, 2]), "units"].mean()
-    assert march_april > january_february * 1.03
+    assert 0.75 < relative.loc[5] < 1.00
+    # Ferretería has no March-April recycling peak: spring stays near the mean.
+    assert relative.loc[3] < 1.05
+    assert relative.loc[4] < 1.05
 
     weekday = frame.groupby("dow")["units"].mean()
     assert weekday.loc[3:5].mean() > weekday.loc[0:2].mean() * 1.08
+    assert weekday.loc[6] < weekday.drop(6).mean() * 0.75
+
+
+def _monthly_units_per_day(active: pd.DataFrame, product_id: str) -> pd.Series:
+    """Mean units sold per calendar day of each month for one product."""
+    subset = active[active["product_id"] == product_id].copy()
+    dates = pd.to_datetime(subset["date"])
+    calendar_days = pd.Series(1, index=pd.to_datetime(sorted(active["date"].unique())))
+    days_per_month = calendar_days.groupby(calendar_days.index.month).sum()
+    return subset.groupby(dates.dt.month)["quantity"].sum() / days_per_month
+
+
+def test_product_specific_month_factors(full_dataset: dict[str, Path]) -> None:
+    sales = _sales(full_dataset)
+    active = sales[sales["is_cancelled"] == 0]
+    annual_mean = {
+        product_id: active.loc[active["product_id"] == product_id, "quantity"].sum()
+        / active["date"].nunique()
+        for product_id in ("P-009", "P-010", "P-018", "P-019")
+    }
+
+    # Impermeabilizante sells in the rainy season (May-June).
+    waterproof = _monthly_units_per_day(active, "P-018")
+    assert waterproof.loc[5] > annual_mean["P-018"] * 1.25
+    assert waterproof.loc[[5, 6]].mean() > annual_mean["P-018"] * 1.25
+    assert waterproof.loc[6] > annual_mean["P-018"] * 1.05
+
+    # Paint peaks at year end, both the finished product and the paint kit.
+    paint = _monthly_units_per_day(active, "P-019")
+    assert paint.loc[12] > annual_mean["P-019"] * 1.40
+    paint_kit = _monthly_units_per_day(active, "P-009")
+    assert paint_kit.loc[12] > annual_mean["P-009"] * 1.50
+
+    # The impermeabilizante kit follows its own June factor.
+    waterproof_kit = _monthly_units_per_day(active, "P-010")
+    assert waterproof_kit.loc[6] > annual_mean["P-010"] * 1.15
 
 
 def test_utf8_names_and_two_decimal_formatting(dataset: dict[str, Path]) -> None:
     products_text = dataset["products"].read_text(encoding="utf-8")
-    assert "plástico" in products_text
+    assert "instalación" in products_text
     for name in RAW_NAMES:
         text = dataset[name].read_text(encoding="utf-8")
         assert not re.search(r"\d+\.\d{3,}", text)
