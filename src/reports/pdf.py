@@ -148,11 +148,20 @@ def _draw_title(pdf: canvas.Canvas, report: DiagnosisReport) -> None:
 
 
 # ----------------------------------------------------------------------- KPIs
+def _fitted_font(
+    pdf: canvas.Canvas, text: str, font: str, size: float, max_width: float, minimum: float = 7.5
+) -> float:
+    """Shrink a single-line label/value until it fits the KPI card."""
+    while size > minimum and pdf.stringWidth(text, font, size) > max_width:
+        size -= 0.5
+    return size
+
+
 def _draw_kpis(pdf: canvas.Canvas, report: DiagnosisReport) -> None:
     top = PAGE_HEIGHT - MARGIN - 145
-    box_width = (CONTENT_WIDTH - 14) / 2
-    box_height = 88.0
-    gap = 14.0
+    gap = 10.0
+    box_width = (CONTENT_WIDTH - 2 * gap) / 3
+    box_height = 96.0
 
     _draw_kpi_box(
         pdf,
@@ -162,8 +171,8 @@ def _draw_kpis(pdf: canvas.Canvas, report: DiagnosisReport) -> None:
         box_height,
         "CAPITAL DORMIDO",
         report.dormant_capital.money.formatted,
-        f"{_plural(report.dormant_capital.sku_count, 'SKU', 'SKUs')} · "
-        f"{report.dormant_capital.description}",
+        f"{_plural(report.dormant_capital.sku_count, 'SKU', 'SKUs')} "
+        "de baja rotación\n(>6 meses de inventario)",
         SLATE,
     )
     _draw_kpi_box(
@@ -173,23 +182,21 @@ def _draw_kpis(pdf: canvas.Canvas, report: DiagnosisReport) -> None:
         box_width,
         box_height,
         "RIESGO DE QUIEBRE",
-        str(report.stockout_risk.critical_sku_count),
-        (
-            f"{_plural(report.stockout_risk.critical_sku_count, 'SKU crítico', 'SKUs críticos')}"
-            f" · {report.stockout_risk.lost_sales_money.formatted} de venta en riesgo"
-        ),
+        report.stockout_risk.lost_sales_money.formatted,
+        f"{_plural(report.stockout_risk.critical_sku_count, 'SKU crítico', 'SKUs críticos')} "
+        "con quiebre inminente",
         RISK_ACCENT,
     )
     _draw_kpi_box(
         pdf,
-        MARGIN,
-        top - 2 * box_height - gap,
+        MARGIN + 2 * (box_width + gap),
+        top - box_height,
         box_width,
         box_height,
         "VENTAS RECUPERABLES",
-        f"{report.recoverable_sales.money.formatted}/mes",
-        f"{_plural(report.recoverable_sales.sku_count, 'SKU', 'SKUs')} · "
-        f"{report.recoverable_sales.description}",
+        report.recoverable_sales.money.formatted,
+        f"por mes\n{_plural(report.recoverable_sales.sku_count, 'SKU', 'SKUs')} "
+        "con reabasto inteligente",
         GREEN_ACCENT,
     )
 
@@ -211,22 +218,27 @@ def _draw_kpi_box(
     pdf.setFillColor(accent)
     pdf.rect(x, y + height - 4, 34, 4, stroke=0, fill=1)
 
+    inner_width = width - 24
     pdf.setFillColor(LIGHT_SLATE)
-    pdf.setFont("Helvetica-Bold", 8.5)
+    label_font = _fitted_font(pdf, label, "Helvetica-Bold", 8.5, inner_width, minimum=7.0)
+    pdf.setFont("Helvetica-Bold", label_font)
     pdf.drawString(x + 12, y + height - 22, label)
     pdf.setFillColor(NAVY)
-    value_font = 17 if len(value) <= 16 else 14
+    value_font = _fitted_font(pdf, value, "Helvetica-Bold", 16.0, inner_width, minimum=9.0)
     pdf.setFont("Helvetica-Bold", value_font)
-    pdf.drawString(x + 12, y + height - 46, value)
+    pdf.drawString(x + 12, y + height - 48, value)
     pdf.setFillColor(SLATE)
-    pdf.setFont("Helvetica", 8)
-    for offset, line in enumerate(simpleSplit(description, "Helvetica", 8, width - 24)[:2]):
-        pdf.drawString(x + 12, y + 16 + offset * 10, line)
+    pdf.setFont("Helvetica", 7.5)
+    lines = description.split("\n") if "\n" in description else simpleSplit(
+        description, "Helvetica", 7.5, inner_width
+    )
+    for offset, line in enumerate(lines[:2]):
+        pdf.drawString(x + 12, y + 25 - offset * 10, line)
 
 
 # ------------------------------------------------------------------- findings
 def _draw_findings(pdf: canvas.Canvas, report: DiagnosisReport) -> None:
-    section_top = PAGE_HEIGHT - MARGIN - 372
+    section_top = PAGE_HEIGHT - MARGIN - 300
     pdf.setFillColor(NAVY)
     pdf.setFont("Helvetica-Bold", 12)
     pdf.drawString(MARGIN, section_top, "TOP 3 HALLAZGOS")

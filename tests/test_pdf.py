@@ -48,13 +48,17 @@ def test_pdf_is_valid_single_page(report: DiagnosisReport) -> None:
 
 
 def test_pdf_contains_business_name_and_kpis(report: DiagnosisReport) -> None:
-    text = _read(build_pdf(report)).pages[0].extract_text()
+    text = _text(build_pdf(report))
     assert "Ferretería Prueba" in text
     assert "DIAGNÓSTICO DE SALUD DE INVENTARIO" in text
     assert "CAPITAL DORMIDO" in text
     assert "RIESGO DE QUIEBRE" in text
     assert "VENTAS RECUPERABLES" in text
     assert "$600.00 MXN" in text
+    assert report.stockout_risk.lost_sales_money.formatted in text
+    assert report.recoverable_sales.money.formatted in text
+    assert "con quiebre inminente" in text
+    assert "2 SKUs de baja rotación (>6 meses de inventario)" in text
     assert "TOP 3 HALLAZGOS" in text
 
 
@@ -83,7 +87,9 @@ def test_pdf_copy_singular_plural(report: DiagnosisReport) -> None:
     assert "4 meses" in text
     assert "1 sucursal" in text
     assert "1 SKU crítico" in text
-    assert "1 SKU · con reabasto inteligente" in text
+    assert "1 SKU con reabasto inteligente" in text
+    assert "2 SKUs de baja rotación" in text
+    assert "1 SKU · con reabasto inteligente" not in text
     assert "1 sucursales" not in text
 
     single = report.model_copy(
