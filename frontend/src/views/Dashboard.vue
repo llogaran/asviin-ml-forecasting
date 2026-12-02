@@ -24,27 +24,33 @@ const summary = computed(() => dashboard.summary)
 // question box hidden until the implementation phase.
 const chatEnabled = computed(() => isDemoChatEnabled(summary.value, dashboard.businessId))
 
+const criticalSkus = computed(() => summary.value?.stockout_risk?.critical_sku_count ?? 0)
+const criticalLabel = computed(
+  () =>
+    `${criticalSkus.value} ${criticalSkus.value === 1 ? 'SKU crítico' : 'SKUs críticos'} con quiebre inminente`,
+)
+
 const kpis = computed(() => {
   if (!summary.value) return []
   return [
     {
-      title: '💰 Capital liberable',
+      title: 'Capital liberable',
       value: summary.value.dormant_capital?.money?.formatted || '$0.00 MXN',
       subtitle: `${summary.value.dormant_capital?.sku_count || 0} SKUs de baja rotación`,
       icon: 'mdi-currency-usd',
       color: 'secondary',
     },
     {
-      title: '📈 Ventas recuperables / mes',
+      title: 'Ventas recuperables / mes',
       value: summary.value.recoverable_sales?.money?.formatted || '$0.00 MXN',
       subtitle: 'con reabasto inteligente',
       icon: 'mdi-trending-up',
       color: 'success',
     },
     {
-      title: '⚠️ Quiebres evitados / mes',
-      value: String(summary.value.stockout_risk?.critical_sku_count || 0),
-      subtitle: `SKUs críticos · ${summary.value.stockout_risk?.lost_sales_money?.formatted || '$0.00 MXN'} en riesgo`,
+      title: 'Quiebres evitados / mes',
+      value: summary.value.stockout_risk?.lost_sales_money?.formatted || '$0.00 MXN',
+      subtitle: criticalLabel.value,
       icon: 'mdi-alert',
       color: 'error',
     },

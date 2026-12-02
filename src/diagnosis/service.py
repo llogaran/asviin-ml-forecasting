@@ -85,7 +85,7 @@ TREND_THRESHOLD = 0.10
 TOP_RECOMMENDATIONS = 5
 TOP_ALERTS = 5
 
-DEFAULT_BUSINESS_NAME = "Empresa Demo"
+DEFAULT_BUSINESS_NAME = "Ferretería Demo"
 DEFAULT_BUSINESS_ID = "BIZ-001"
 #: Ids that always mean "use the bundled demo panel" (no tenant lookup).
 DEFAULT_BUSINESS_ALIASES = frozenset({"demo", DEFAULT_BUSINESS_ID})
