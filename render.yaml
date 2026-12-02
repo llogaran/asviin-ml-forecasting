@@ -8,7 +8,8 @@ services:
   - type: web
     name: soberana-reabasto-demo
     runtime: docker
-    plan: starter
+    # Free por decisión de lanzamiento; se puede subir a Starter sin cambiar la imagen.
+    plan: free
     region: ohio
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
