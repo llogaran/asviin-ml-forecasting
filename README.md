@@ -115,6 +115,8 @@ La guía paso a paso, el dominio `demo.soberanaia.com` y lo que se necesita de l
 están en [docs/DEPLOY.md](docs/DEPLOY.md). El contenedor respeta el puerto `PORT` que
 inyecta el host (Render, Cloud Run, Railway o Fly.io).
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/llogaran/asviin-ml-forecasting)
+
 > **Nota de reproducibilidad:** `make data` y `make train` están pensados para ejecutarse
 > desde la raíz del repositorio y reescriben `data/` y `artifacts/`. El contenedor no
 > entrena: copia el dataset y los artefactos ya comprometidos.
