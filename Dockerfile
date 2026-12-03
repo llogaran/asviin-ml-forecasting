@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# Serving image for Soberana IA — Reabasto Inteligente: Vue frontend + FastAPI in one
-# container (M9). nginx serves the compiled SPA at `/` and proxies `/api/`
-# (plus the legacy root endpoints) to uvicorn on localhost:8000, so a single
+# Serving image for CABAL — Reabasto Inteligente (por Soberana IA): Vue frontend +
+# FastAPI in one container (M9). nginx serves the compiled SPA at `/` and proxies
+# `/api/` (plus the legacy root endpoints) to uvicorn on localhost:8000, so a single
 # `docker run -p 8080:8080` brings up the whole product.
 #
 # The model is trained offline (`make train`) and its artifacts are committed
@@ -56,7 +56,7 @@ RUN apt-get update \
 
 # Dependencies plus the project wheel, installed fully offline from the builder.
 COPY --from=builder /wheels /wheels
-RUN python -m pip install --no-index --find-links=/wheels soberana-reabasto-inteligente \
+RUN python -m pip install --no-index --find-links=/wheels cabal-reabasto-inteligente \
     && rm -rf /wheels
 
 # Dedicated unprivileged account; nothing in /app is written at runtime

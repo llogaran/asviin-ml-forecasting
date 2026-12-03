@@ -1,12 +1,15 @@
-# Desplegar la demo pública
+# Desplegar la demo pública de CABAL
 
 Objetivo: una URL HTTPS estable, sin login, con el catálogo demo de ferretería y el
-diagnóstico PDF. El contenedor ya sirve SPA + API; Render solo lo ejecuta.
+diagnóstico PDF de **CABAL — Reabasto Inteligente** (producto de **Soberana IA**). El
+contenedor ya sirve SPA + API; Render solo lo ejecuta. La identidad y la voz de la marca
+están en [`BRAND.md`](BRAND.md).
 
 ## Estado actual
 
 - **Demo activa:** <https://soberana-reabasto-demo.onrender.com>
-- Servicio Render: `soberana-reabasto-demo` (`srv-dc8aihlg1s2s7398s510`)
+- Servicio Render: `soberana-reabasto-demo` (`srv-dc8aihlg1s2s7398s510`) — nombre interno
+  heredado; **no se renombra** para no romper la demo activa.
 - Plan: **Free** (se duerme tras ~15 min sin tráfico; primera visita ~30–60 s).
 - Commit del deploy inicial: `a667116`.
 - Verificado: `/health` 200, dashboard 200, KPIs demo, PDF de 1 página, chat demo e
@@ -36,12 +39,12 @@ diagnóstico PDF. El contenedor ya sirve SPA + API; Render solo lo ejecuta.
    - `/api/v1/diagnosis/summary?business_id=demo` responde 200.
    - `POST /api/v1/ingest` responde **403** (demo read-only).
 
-## Dominio propio `demo.soberanaia.com`
+## Dominio propio `cabal.soberanaia.com`
 
 1. En Render: **Settings → Custom Domains → Add Custom Domain**.
 2. En el DNS de `soberanaia.com` crear:
    - Tipo: `CNAME`
-   - Nombre: `demo`
+   - Nombre: `cabal`
    - Valor: `soberana-reabasto-demo.onrender.com`
    - Si usas Cloudflare: **DNS only**, no proxy naranja, para que Render emita TLS.
 3. Render emite el certificado HTTPS automáticamente.
@@ -54,7 +57,7 @@ diagnóstico PDF. El contenedor ya sirve SPA + API; Render solo lo ejecuta.
   Blueprint/servicios; no lo pegues en el chat si es de producción: usa un gestor de
   secretos).
 - Decisión de plan: **Starter** (recomendado) o **Free** (cold starts).
-- Si quieres `demo.soberanaia.com`, acceso al DNS de `soberanaia.com` para el CNAME.
+- Si quieres `cabal.soberanaia.com`, acceso al DNS de `soberanaia.com` para el CNAME.
 - Confirmar si el CTA del PDF debe apuntar a la app demo o a la agenda
   `https://soberanaia.com/demo`.
 

@@ -1,14 +1,14 @@
-# One-command demo of the full Soberana IA product (M9):
+# One-command demo of the full CABAL product (M9), por Soberana IA:
 #
 #   docker compose up --build
 #
 # Then open http://localhost:8080 — the Vue frontend is served at `/` and
 # talks to FastAPI through nginx's `/api` proxy inside the same container.
 services:
-  soberana:
+  cabal:
     build: .
-    image: soberana-reabasto-inteligente:local
-    container_name: soberana-ia
+    image: cabal-reabasto-inteligente:local
+    container_name: cabal-reabasto-inteligente
     ports:
       - "8080:8080"
     environment:

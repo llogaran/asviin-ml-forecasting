@@ -1,11 +1,11 @@
-# Data Contract — Soberana IA · Reabasto Inteligente
+# Data Contract — CABAL · Reabasto Inteligente
 
-Canonical dataset contract for **Soberana IA — Reabasto Inteligente**
-(`soberana-reabasto-inteligente`). This document describes the CSV files under `data/`,
-the derived quality report, and the projection from the historical origin contract
-(Asviin v2: economic events, products, inventory movements and pending sales) into those
-files. Asviin is the origin of the contract, not a runtime dependency or a user-facing
-brand.
+Canonical dataset contract for **CABAL — Reabasto Inteligente**
+(`cabal-reabasto-inteligente`), the product of Soberana IA. This document describes the CSV
+files under `data/`, the derived quality report, and the projection from the historical
+origin contract (Asviin v2: economic events, products, inventory movements and pending
+sales) into those files. Asviin is the origin of the contract, not a runtime dependency or a
+user-facing brand. Product naming and voice live in [`BRAND.md`](BRAND.md).
 
 The executable source of truth is:
 

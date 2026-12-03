@@ -1,20 +1,23 @@
-# SPEC — Authoritative build contract for Soberana IA — Reabasto Inteligente
+# SPEC — Authoritative build contract for CABAL — Reabasto Inteligente
 
 > **Audience:** all build agents (and the coordinator). Read this before writing code.
 > **Rule:** if this document and your intuition disagree, this document wins. If this
 > document is ambiguous, choose the simplest defensible option, document it in the
 > module docstring, and report the deviation in your final message.
+> **Brand:** CABAL is the product and Soberana IA the company that develops it. Naming,
+> voice and visual identity live in [`BRAND.md`](BRAND.md); this spec covers the build
+> contract only.
 
 ---
 
 ## 0. Context and guardrails
 
-- The project is **Soberana IA — Reabasto Inteligente**, an AI/MLOps product for inventory
-  replenishment in SME retail. Its canonical data contract was born from **Asviin**, a real
-  ERP (Vue 3 frontend, Firebase Cloud Functions backend, Firestore NoSQL). Asviin v2 lives
-  in its private monorepo (`asviin/` frontend and `functions/asviinV2/` backend); read it
-  only for schema fidelity, never modify it. Asviin is the origin of the contract, not a
-  runtime dependency or a user-facing brand.
+- CABAL — Reabasto Inteligente is the product (**por Soberana IA**), an AI/MLOps tool for
+  inventory replenishment in SME retail. Its canonical data contract was born from
+  **Asviin**, a real ERP (Vue 3 frontend, Firebase Cloud Functions backend, Firestore
+  NoSQL). Asviin v2 lives in its private monorepo (`asviin/` frontend and
+  `functions/asviinV2/` backend); read it only for schema fidelity, never modify it. Asviin
+  is the origin of the contract, not a runtime dependency or a user-facing brand.
 - **Data is 100% synthetic.** Never copy, reference, export or embed real client data,
   backups, credentials or `.env` files. The synthetic generator is itself a deliverable.
 - Business context: multi-branch SME retail in **Mexico** (the committed reference dataset

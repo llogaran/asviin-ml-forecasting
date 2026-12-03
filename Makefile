@@ -69,10 +69,10 @@ smoke: data-quick train-quick
 	$(PY) -c "from src.pipelines.forecast import Forecaster; f = Forecaster.load('$(QUICK_DATA)', '$(QUICK_ARTIFACTS)'); print('forecaster ready')"
 
 docker-build:
-	docker build -t soberana-reabasto-inteligente:local .
+	docker build -t cabal-reabasto-inteligente:local .
 
 docker-run: docker-build
-	docker run --rm -p 8080:8080 soberana-reabasto-inteligente:local
+	docker run --rm -p 8080:8080 cabal-reabasto-inteligente:local
 
 compose-up:
 	docker compose up --build

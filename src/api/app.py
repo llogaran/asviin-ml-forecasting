@@ -1,4 +1,4 @@
-"""API HTTP de Soberana IA — Reabasto Inteligente (SPEC 4.7).
+"""API HTTP de CABAL — Reabasto Inteligente (SPEC 4.7).
 
 La aplicación es un adaptador HTTP delgado sobre
 :class:`src.api.service.ForecastService`: concentra autenticación, CORS,
@@ -159,9 +159,9 @@ def create_app(
     metrics = _Metrics()
 
     app = FastAPI(
-        title="Soberana IA — Reabasto Inteligente",
+        title="CABAL — Reabasto Inteligente",
         version=__version__,
-        summary="Pronóstico de demanda y recomendaciones de reabasto en MXN para tu inventario.",
+        summary="El inventario exacto. Tu dinero en su lugar. Pronóstico de demanda y recomendaciones de reabasto en MXN.",
         description=__doc__,
     )
 

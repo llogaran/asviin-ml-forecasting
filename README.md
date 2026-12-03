@@ -1,14 +1,23 @@
-# Soberana IA — Reabasto Inteligente
+# CABAL — Reabasto Inteligente
 
-> Convierte tus ventas en decisiones de reabasto: qué pedir, qué está por agotarse y
-> cuánto capital tienes dormido, en pesos y sin hoja de cálculo.
+![CABAL — por Soberana IA](docs/assets/cabal-logo.svg)
 
-**Soberana IA** nació del ERP real **Asviin**; hoy funciona con cualquier CSV o Excel de
-ventas. Asviin es solo el origen del contrato de datos: no es una dependencia ni una marca
-que el cliente final necesite conocer.
+> **El inventario exacto. Tu dinero en su lugar.**
+>
+> **por Soberana IA**
+
+CABAL convierte tus ventas en decisiones de reabasto: qué pedir, qué está por agotarse y
+cuánto capital tienes dormido, en pesos y sin hoja de cálculo. Es un producto de
+**Soberana IA**; la identidad, la voz y la arquitectura de marca viven en
+[docs/BRAND.md](docs/BRAND.md).
+
+CABAL nació del ERP real **Asviin**; hoy funciona con cualquier CSV o Excel de ventas.
+Asviin es solo el origen del contrato de datos: no es una dependencia ni una marca que el
+cliente final necesite conocer.
 
 **Demo pública:** [soberana-reabasto-demo.onrender.com](https://soberana-reabasto-demo.onrender.com)
-(plan Free: la primera visita tras 15 min inactivos puede tardar ~60 s).
+(plan Free: la primera visita tras 15 min inactivos puede tardar ~60 s). El dominio propio
+objetivo es **`cabal.soberanaia.com`**, apuntado con un CNAME al servicio Render actual.
 
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-3123/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -20,7 +29,7 @@ que el cliente final necesite conocer.
 
 Una PyME compra con la intuición o con el promedio del mes pasado. Si compra de menos,
 pierde ventas y paga sobreprecio por compras urgentes; si compra de más, inmoviliza
-capital y llena el almacén de producto que no rota. Soberana IA convierte el histórico de
+capital y llena el almacén de producto que no rota. CABAL convierte el histórico de
 ventas y existencias en una recomendación concreta: **cuánto pedir, de qué SKU y en qué
 sucursal**, con las cifras en **MXN**.
 
@@ -48,7 +57,7 @@ sucursal**, con las cifras en **MXN**.
 | **Dashboard operativo** | Alertas del día, tabla de reposición con cantidad sugerida y confianza, y botón **Exportar** para descargar el mismo diagnóstico en PDF. |
 | **Onboarding CSV/Excel** | Arrastrar el archivo, mapear columnas con ayuda, previsualizar cinco filas y validar. Acepta `.csv`, `.xlsx` y `.xls`; lee la primera hoja y convierte todo al mismo pipeline. |
 | **Asistente conversacional** | Responde en español preguntas como *«¿cuánto debo pedir de la pintura blanca en la sucursal norte?»* con cifras reales del panel. |
-| **Diagnóstico PDF de 1 página** | ReportLab local, sin recursos remotos, con la marca Soberana IA y llamado a agendar demo. |
+| **Diagnóstico PDF de 1 página** | ReportLab local, sin recursos remotos, con la marca CABAL y el endoso «por Soberana IA», y llamado a agendar demo. |
 
 ### Política del asistente: demo vs. tenant privado
 
@@ -106,16 +115,16 @@ docker compose up --build
 También puedes construir y ejecutar la imagen directamente:
 
 ```bash
-docker build -t soberana-reabasto-inteligente:local .
-docker run --rm -p 8080:8080 soberana-reabasto-inteligente:local
+docker build -t cabal-reabasto-inteligente:local .
+docker run --rm -p 8080:8080 cabal-reabasto-inteligente:local
 ```
 
 ### Demo pública
 
 La demo de ferretería se despliega con el [Blueprint de Render](render.yaml): un solo
 contenedor, HTTPS, health check `/health` y modo lectura (`MLFC_ALLOW_INGEST=false`).
-La guía paso a paso, el dominio `demo.soberanaia.com` y lo que se necesita de la cuenta
-están en [docs/DEPLOY.md](docs/DEPLOY.md). El contenedor respeta el puerto `PORT` que
+La guía paso a paso, el dominio objetivo `cabal.soberanaia.com` y lo que se necesita de la
+cuenta están en [docs/DEPLOY.md](docs/DEPLOY.md). El contenedor respeta el puerto `PORT` que
 inyecta el host (Render, Cloud Run, Railway o Fly.io).
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/llogaran/asviin-ml-forecasting)
@@ -157,7 +166,7 @@ venta, 2,206 serie-días con quiebre, 0 llaves duplicadas y 0 stock negativo.
 
 | Modelo | WAPE | MAE | MASE | Cobertura p10–p90 |
 |---|---:|---:|---:|---:|
-| **Soberana IA (XGBoost p50)** | **0.4911** | **1.8477** | **0.7251** | **81.79 %** |
+| **CABAL (XGBoost p50)** | **0.4911** | **1.8477** | **0.7251** | **81.79 %** |
 | Naive estacional | 0.6772 | 2.5481 | 1.0000 | — |
 | Croston/SBA | 0.5900 | 2.2200 | — | — |
 
@@ -202,8 +211,9 @@ output/                PDFs generados (regenerables)
 ```
 
 Más detalle: [`docs/DATA_CONTRACT.md`](docs/DATA_CONTRACT.md) (esquema y mapeo),
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (arquitectura y operación) y
-[`docs/DECISIONS.md`](docs/DECISIONS.md) (ADRs).
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (arquitectura y operación),
+[`docs/DECISIONS.md`](docs/DECISIONS.md) (ADRs) y [`docs/BRAND.md`](docs/BRAND.md)
+(marca: CABAL es el producto; Soberana IA es la empresa que lo desarrolla).
 
 ## Privacidad y licencia
 

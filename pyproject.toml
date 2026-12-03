@@ -3,14 +3,14 @@ requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "soberana-reabasto-inteligente"
+name = "cabal-reabasto-inteligente"
 version = "0.1.0"
-description = "Soberana IA — Reabasto Inteligente: pronóstico de demanda, recomendaciones de reabasto y monitoreo de deriva para inventario en MXN."
+description = "CABAL — Reabasto Inteligente: pronóstico de demanda, recomendaciones de reabasto y monitoreo de deriva para inventario en MXN. Producto de Soberana IA."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Soberana IA" }]
-keywords = ["soberana-ia", "reabasto", "demand-forecasting", "xgboost", "fastapi", "inventario", "mxn"]
+keywords = ["cabal", "reabasto", "demand-forecasting", "xgboost", "fastapi", "inventario", "mxn"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
@@ -36,6 +36,9 @@ notebooks = ["jupyter>=1.0", "matplotlib>=3.8", "seaborn>=0.13", "shap>=0.45"]
 
 [tool.setuptools.packages.find]
 include = ["src*"]
+
+[tool.setuptools.package-data]
+"src.reports" = ["fonts/*.ttf", "fonts/*.txt"]
 
 [tool.pytest.ini_options]
 addopts = "-ra -q"

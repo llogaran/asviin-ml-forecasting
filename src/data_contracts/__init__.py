@@ -1,4 +1,4 @@
-"""Canonical data contracts (schemas + validation) for Soberana IA — Reabasto Inteligente."""
+"""Canonical data contracts (schemas + validation) for CABAL — Reabasto Inteligente."""
 
 from .schemas import (  # noqa: F401
     ABC_CLASSES,

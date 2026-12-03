@@ -1,4 +1,4 @@
-"""HTTP serving layer for Soberana IA — Reabasto Inteligente (SPEC 4.7).
+"""HTTP serving layer for CABAL — Reabasto Inteligente (SPEC 4.7), the product of Soberana IA.
 
 The public surface is :func:`create_app` (application factory), the module-level
 ``app`` used by ``uvicorn src.api.app:app``, and :class:`ForecastService` (the

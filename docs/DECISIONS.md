@@ -1,9 +1,10 @@
-# Architecture Decision Records
+# Architecture Decision Records — CABAL
 
-This document records the architectural decisions behind `asviin-ml-forecasting`. Each ADR
-states the context, the decision, its consequences and the alternatives that were
-considered. The decisions are binding for the current implementation unless a later ADR
-supersedes them.
+This document records the architectural decisions behind CABAL — Reabasto Inteligente
+(`cabal-reabasto-inteligente`), the product of Soberana IA. Each ADR states the context, the
+decision, its consequences and the alternatives that were considered. The decisions are
+binding for the current implementation unless a later ADR supersedes them. Product naming,
+voice and visual identity live in [`BRAND.md`](BRAND.md).
 
 Conventions:
 

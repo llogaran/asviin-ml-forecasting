@@ -1,4 +1,4 @@
-"""Data, modeling and serving pipelines for Soberana IA — Reabasto Inteligente.
+"""Data, modeling and serving pipelines for CABAL — Reabasto Inteligente (por Soberana IA).
 
 Each module exposes a small public API plus a ``python -m`` CLI so the Makefile
 can run the whole chain without importing private helpers.

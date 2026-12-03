@@ -1,11 +1,11 @@
-# Architecture — Soberana IA · Reabasto Inteligente
+# Architecture — CABAL · Reabasto Inteligente
 
-**Scope.** This document describes the implemented architecture of the Soberana IA —
-Reabasto Inteligente engine, distributed as `soberana-reabasto-inteligente`: demand
-forecasting, replenishment recommendations and inventory diagnostics for a retail business
-that operates in MXN. It covers components, data and control flow, interfaces, failure
-modes, scaling, operations, security, observability and the mapping to MLOps practices. It
-is a design reference, not a deployment runbook.
+**Scope.** This document describes the implemented architecture of the CABAL — Reabasto
+Inteligente engine, the product of Soberana IA distributed as `cabal-reabasto-inteligente`:
+demand forecasting, replenishment recommendations and inventory diagnostics for a retail
+business that operates in MXN. It covers components, data and control flow, interfaces,
+failure modes, scaling, operations, security, observability and the mapping to MLOps
+practices. It is a design reference, not a deployment runbook.
 
 **Status.** Reference implementation. The committed dataset and artifacts are 100% synthetic
 and are regenerated deterministically from documented seeds. Nothing in this repository
@@ -15,6 +15,8 @@ the historical origin of the canonical data contract (see [`DATA_CONTRACT.md`](D
 
 **Related documents.**
 
+- [`BRAND.md`](BRAND.md) — product naming, brand system and voice; CABAL is the product,
+  Soberana IA the company.
 - [`SPEC.md`](SPEC.md) — authoritative interfaces and build contract.
 - [`DATA_CONTRACT.md`](DATA_CONTRACT.md) — CSV schema, semantics, versioning and the Asviin
   contract-origin projection.
@@ -60,7 +62,7 @@ flowchart TB
     LLM["Optional OpenAI-compatible<br/>chat-completions endpoint"]
   end
 
-  subgraph Repo["Soberana IA · Reabasto Inteligente"]
+  subgraph Repo["CABAL · Reabasto Inteligente<br/>por Soberana IA"]
     CONTRACT["Canonical CSV contract<br/>schemas.py · validation.py"]
     GEN["Synthetic generator<br/>deterministic, seed 42"]
     INGEST["CSV ingest<br/>mapped client file -> tenant panel"]

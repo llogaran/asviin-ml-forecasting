@@ -130,10 +130,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build the serving image
-        run: docker build -t soberana-reabasto-inteligente:ci .
+        run: docker build -t cabal-reabasto-inteligente:ci .
 
       - name: Run the container (nginx + API on :8080)
-        run: docker run -d --name mlfc-ci -e PORT=9090 -p 8080:9090 soberana-reabasto-inteligente:ci
+        run: docker run -d --name mlfc-ci -e PORT=9090 -p 8080:9090 cabal-reabasto-inteligente:ci
 
       - name: Wait for /health and smoke-test the product
         run: |
