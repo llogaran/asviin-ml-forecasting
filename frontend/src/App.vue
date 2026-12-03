@@ -13,9 +13,19 @@ const fluid = computed(() => route.name === 'agente')
   <v-app>
     <v-app-bar color="primary" flat>
       <v-app-bar-title class="cabal-title">
-        <span class="cabal-lockup">
-          <span class="cabal-wordmark">CABAL</span>
-          <span class="cabal-endorsement">por Soberana IA</span>
+        <span class="cabal-brand">
+          <img
+            src="/favicon.svg"
+            alt=""
+            aria-hidden="true"
+            class="cabal-mark"
+            width="28"
+            height="28"
+          />
+          <span class="cabal-lockup">
+            <span class="cabal-wordmark">CABAL</span>
+            <span class="cabal-endorsement">por Soberana IA</span>
+          </span>
         </span>
       </v-app-bar-title>
       <template #append>
@@ -109,6 +119,19 @@ const fluid = computed(() => route.name === 'agente')
   flex: 0 1 auto;
   min-width: 0;
   line-height: 1;
+}
+.cabal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  line-height: 1;
+}
+.cabal-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  flex: 0 0 auto;
 }
 .cabal-lockup {
   display: inline-flex;
