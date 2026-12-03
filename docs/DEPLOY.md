@@ -11,9 +11,9 @@ están en [`BRAND.md`](BRAND.md).
 - Servicio Render: `soberana-reabasto-demo` (`srv-dc8aihlg1s2s7398s510`) — nombre interno
   heredado; **no se renombra** para no romper la demo activa.
 - Plan: **Free** (se duerme tras ~15 min sin tráfico; primera visita ~30–60 s).
-- Commit del deploy inicial: `a667116`.
-- Verificado: `/health` 200, dashboard 200, KPIs demo, PDF de 1 página, chat demo e
-  ingesta en **403** (solo lectura).
+- Commit del deploy inicial: `a667116`; rebrand CABAL desplegado: `2c83c14`.
+- Verificado en público: `/health` 200, dashboard CABAL, KPIs demo, PDF CABAL de 1 página,
+  chat demo e ingesta en **403** (solo lectura).
 
 ## Opción recomendada: Render (Blueprint)
 
