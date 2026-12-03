@@ -1,25 +1,28 @@
-"""Tests for the one-page diagnosis PDF (M9.1).
+"""Tests for the one-page CABAL diagnosis PDF.
 
 Uses the shared deterministic panel and verifies the commercial contract of
-the deliverable: a valid PDF, exactly one page, under 500 KB, with the
-business name and the three KPI headers present.
+the deliverable: a valid PDF, exactly one page, under 500 KB, the CABAL brand
+header/footer, the three KPI cards in MXN and the bundled brand typography.
 """
 
 from __future__ import annotations
 
 import base64
 import io
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
 import pypdf
 import pytest
+from reportlab.pdfbase import pdfmetrics
 from src.config import get_settings
 from src.diagnosis.models import DiagnosisReport, MethodologySummary
 from src.diagnosis.service import DiagnosisService
 from src.reports import cli
+from src.reports import pdf as pdf_module
 from src.reports.cli import _slugify, generate_diagnosis_pdf
-from src.reports.pdf import build_pdf
+from src.reports.pdf import FOOTER_TEXT, TAGLINE, build_pdf
 
 MAX_PDF_BYTES = 500 * 1024
 
@@ -50,6 +53,7 @@ def test_pdf_is_valid_single_page(report: DiagnosisReport) -> None:
 def test_pdf_contains_business_name_and_kpis(report: DiagnosisReport) -> None:
     text = _text(build_pdf(report))
     assert "Ferretería Prueba" in text
+    assert "CABAL" in text
     assert "DIAGNÓSTICO DE SALUD DE INVENTARIO" in text
     assert "CAPITAL DORMIDO" in text
     assert "RIESGO DE QUIEBRE" in text
@@ -62,14 +66,69 @@ def test_pdf_contains_business_name_and_kpis(report: DiagnosisReport) -> None:
     assert "TOP 3 HALLAZGOS" in text
 
 
+def test_pdf_brand_header_footer_and_tagline(report: DiagnosisReport) -> None:
+    text = _text(build_pdf(report))
+    assert text.startswith("CABAL")
+    assert "por Soberana IA" in text
+    assert TAGLINE in text
+    assert FOOTER_TEXT in text
+    assert "SOBERANA IA" not in text
+    assert re.search(r"\d{2}/\d{2}/\d{4} · \d{2}:\d{2}", text)
+    assert "METODOLOGÍA" in text
+
+
 def test_pdf_metadata_and_cta(report: DiagnosisReport) -> None:
     reader = _read(build_pdf(report, demo_url="https://x.example/demo"))
     text = reader.pages[0].extract_text()
     assert reader.metadata is not None
-    assert reader.metadata.title == "Diagnóstico de salud de inventario"
+    assert reader.metadata.title == "CABAL — Diagnóstico de Salud de Inventario"
+    assert reader.metadata.author == "Soberana IA"
+    assert "Ferretería Prueba" in reader.metadata.subject
     assert "Agenda una demo" in text
     assert "https://x.example/demo" in text
-    assert "Metodología" in text
+    assert "METODOLOGÍA" in text
+
+
+def test_pdf_embeds_bundled_brand_fonts(report: DiagnosisReport) -> None:
+    registered = set(pdfmetrics.getRegisteredFontNames())
+    assert {
+        "PlusJakartaSans-Bold",
+        "PlusJakartaSans-SemiBold",
+        "PlusJakartaSans",
+        "Inter",
+        "Inter-Medium",
+    } <= registered
+
+    reader = _read(build_pdf(report))
+    fonts = reader.pages[0]["/Resources"]["/Font"]
+    base_fonts = {str(font.get_object()["/BaseFont"]) for font in fonts.values()}
+    assert any("PlusJakartaSans" in font for font in base_fonts)
+    assert any("Inter" in font for font in base_fonts)
+    assert not any("Helvetica" in font for font in base_fonts)
+
+
+def test_font_registration_falls_back_when_file_is_missing() -> None:
+    fallback = pdf_module._register_font("MissingBrandFont", "missing.ttf", "Helvetica")
+    assert fallback == "Helvetica"
+
+
+def test_pdf_uses_documented_brand_palette() -> None:
+    expected = {
+        "NAVY": "0x0f2537",
+        "COBALT": "0x1d63ed",
+        "TEXT": "0x1c2128",
+        "SECONDARY": "0x57606a",
+        "BORDER": "0xd0d7de",
+        "SURFACE": "0xf4f6f8",
+        "CAPITAL_FILL": "0xfff8c5",
+        "CAPITAL_ACCENT": "0xbf8700",
+        "RISK_FILL": "0xffebe9",
+        "RISK_ACCENT": "0xcf222e",
+        "RECOVERY_FILL": "0xdafbe1",
+        "RECOVERY_ACCENT": "0x1a7f37",
+    }
+    for attribute, hexval in expected.items():
+        assert getattr(pdf_module, attribute).hexval() == hexval
 
 
 def test_pdf_methodology_is_honest(report: DiagnosisReport) -> None:
