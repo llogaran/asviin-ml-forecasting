@@ -208,6 +208,7 @@ anteriores; tipografía Plus Jakarta/Inter; tarjetas KPI con fondo semáforo.
 - [ ] Verificación formal IMPI clases 09/42.
 - [x] Dominio `cabal.soberanaia.com` (CNAME a Render) y TLS.
 - [x] Banner LinkedIn 1584×396 y 1128×191.
+- [x] Partner Kit para agencias (PDF + plantillas editables).
 - [ ] Firma de correo HTML.
 - [ ] Prueba del teléfono, prueba de 10 segundos y prueba del sol.
 
@@ -222,6 +223,7 @@ anteriores; tipografía Plus Jakarta/Inter; tarjetas KPI con fondo semáforo.
 | Tipografías | TTF estáticos + OFL | `src/reports/fonts/` |
 | Banner LinkedIn personal | PNG 1584×396, <250 KB | `docs/assets/cabal-linkedin-cover-1584x396.png` |
 | Banner LinkedIn página | PNG 1128×191, <250 KB | `docs/assets/cabal-linkedin-page-1128x191.png` |
+| Partner Kit agencias | PDF 8 páginas + DOCX | `docs/partners/` |
 | Firma correo | HTML responsivo | pendiente |
 
 ---

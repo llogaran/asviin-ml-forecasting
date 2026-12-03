@@ -37,3 +37,7 @@ frontend/dist/
 
 # Generated diagnosis PDFs (demo output, regenerable)
 output/
+
+# Partner kit: precios mayoristas, márgenes y borradores legales.
+# No publicar en el repo público; entregar solo a la agencia bajo NDA.
+docs/partners/
