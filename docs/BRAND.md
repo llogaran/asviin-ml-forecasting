@@ -207,7 +207,8 @@ anteriores; tipografía Plus Jakarta/Inter; tarjetas KPI con fondo semáforo.
 - [x] README/docs con CABAL como producto y Soberana IA como empresa.
 - [ ] Verificación formal IMPI clases 09/42.
 - [x] Dominio `cabal.soberanaia.com` (CNAME a Render) y TLS.
-- [ ] Banner LinkedIn 1584×396 y firma HTML.
+- [x] Banner LinkedIn 1584×396 y 1128×191.
+- [ ] Firma de correo HTML.
 - [ ] Prueba del teléfono, prueba de 10 segundos y prueba del sol.
 
 ### Activos mínimos
@@ -219,7 +220,8 @@ anteriores; tipografía Plus Jakarta/Inter; tarjetas KPI con fondo semáforo.
 | Open Graph | 1200×630, <250 KB | `frontend/public/og-image.png` |
 | PDF | ReportLab, A4, 1 página | `src/reports/pdf.py` |
 | Tipografías | TTF estáticos + OFL | `src/reports/fonts/` |
-| Banner LinkedIn | 1584×396 | pendiente |
+| Banner LinkedIn personal | PNG 1584×396, <250 KB | `docs/assets/cabal-linkedin-cover-1584x396.png` |
+| Banner LinkedIn página | PNG 1128×191, <250 KB | `docs/assets/cabal-linkedin-page-1128x191.png` |
 | Firma correo | HTML responsivo | pendiente |
 
 ---
