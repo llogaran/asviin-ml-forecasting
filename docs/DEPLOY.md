@@ -7,11 +7,12 @@ están en [`BRAND.md`](BRAND.md).
 
 ## Estado actual
 
-- **Demo activa:** <https://soberana-reabasto-demo.onrender.com>
+- **Demo activa:** <https://cabal.soberanaia.com>
+- **Respaldo interno:** <https://soberana-reabasto-demo.onrender.com>
 - Servicio Render: `soberana-reabasto-demo` (`srv-dc8aihlg1s2s7398s510`) — nombre interno
   heredado; **no se renombra** para no romper la demo activa.
 - Plan: **Free** (se duerme tras ~15 min sin tráfico; primera visita ~30–60 s).
-- Commit del deploy inicial: `a667116`; rebrand CABAL desplegado: `2c83c14`.
+- Commit del deploy inicial: `a667116`; rebrand CABAL desplegado: `2c83c14`; último ajuste de PDF/toolbar: `f99eb03`.
 - Verificado en público: `/health` 200, dashboard CABAL, KPIs demo, PDF CABAL de 1 página,
   chat demo e ingesta en **403** (solo lectura).
 
@@ -30,8 +31,8 @@ están en [`BRAND.md`](BRAND.md).
    - **Starter (~$7 USD/mes)**: siempre encendido, recomendado para prospectos.
    - **Free**: se duerme tras ~15 min sin tráfico; la primera visita puede tardar
      ~30–60 s. Sirve para pruebas, no para una demo comercial.
-5. Al terminar, la URL provisional es:
-   `https://soberana-reabasto-demo.onrender.com`
+5. Al terminar, la URL es:
+   `https://cabal.soberanaia.com` (la URL `*.onrender.com` queda como respaldo).
 6. Verificar:
    - `/` carga el dashboard de Ferretería Demo.
    - `/health` responde `{"status":"ok"}`.
@@ -104,8 +105,8 @@ only y que el CNAME apunta al hostname exacto del servicio.
 ### 5. Después de verificar
 
 - Actualizar la URL pública en README, OG y CTA del PDF.
-- Mantener `https://soberanaia.com/demo` como agenda comercial si así se decide; la app
-  vive en `cabal.soberanaia.com`.
+- El CTA del PDF apunta a `https://cabal.soberanaia.com`; la agenda comercial puede ser
+  un enlace aparte en la web matriz.
 - El correo y el dominio matriz de Soberana IA no se tocan.
 
 ## Qué necesito de ti para activarla
@@ -115,8 +116,7 @@ only y que el CNAME apunta al hostname exacto del servicio.
   secretos).
 - Decisión de plan: **Starter** (recomendado) o **Free** (cold starts).
 - Si quieres `cabal.soberanaia.com`, acceso al DNS de `soberanaia.com` para el CNAME.
-- Confirmar si el CTA del PDF debe apuntar a la app demo o a la agenda
-  `https://soberanaia.com/demo`.
+- Confirmar el texto del CTA si quieres separar “demo” de “agenda”.
 
 ## Seguridad de la demo
 

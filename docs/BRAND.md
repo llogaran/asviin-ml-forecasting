@@ -74,10 +74,10 @@ superficie comercial.
 
 - **IMPI / MARCANET:** buscar `CABAL` por fonética en clases **09** (software) y **42**
   (SaaS/consultoría). Pendiente de confirmación formal.
-- **Dominio objetivo:** `cabal.soberanaia.com` (subdominio de autoridad, costo cero).
-  Alternativas: `cabal.mx`, `cabalapp.mx`, `softwarecabal.mx`.
-- **Demo actual:** `https://soberana-reabasto-demo.onrender.com` hasta montar el
-  subdominio; el nombre del servicio Render es interno y no es la marca comercial.
+- **Dominio activo:** `cabal.soberanaia.com` (CNAME a Render, TLS verificado).
+  Alternativas de registro: `cabal.mx`, `cabalapp.mx`, `softwarecabal.mx`.
+- **Respaldo interno:** `https://soberana-reabasto-demo.onrender.com`; el nombre del
+  servicio Render es interno y no es la marca comercial.
 
 ---
 
@@ -206,7 +206,7 @@ anteriores; tipografía Plus Jakarta/Inter; tarjetas KPI con fondo semáforo.
 - [x] App con tema CABAL, barra superior y OG/favicon.
 - [x] README/docs con CABAL como producto y Soberana IA como empresa.
 - [ ] Verificación formal IMPI clases 09/42.
-- [ ] Dominio `cabal.soberanaia.com` (CNAME a Render) y TLS.
+- [x] Dominio `cabal.soberanaia.com` (CNAME a Render) y TLS.
 - [ ] Banner LinkedIn 1584×396 y firma HTML.
 - [ ] Prueba del teléfono, prueba de 10 segundos y prueba del sol.
 
@@ -232,4 +232,4 @@ anteriores; tipografía Plus Jakarta/Inter; tarjetas KPI con fondo semáforo.
    Plus Jakarta Sans / Inter.
 4. **Lenguaje:** pesos, rotación y semanas de stock; cero jerga de IA frente al cliente.
 5. **Alianzas:** white-label para CONTPAQi/Microsip con endoso conmutable.
-6. **Siguiente paso:** verificar CABAL en IMPI 09/42 y montar `cabal.soberanaia.com`.
+6. **Siguiente paso:** verificar CABAL en IMPI 09/42 y preparar el kit de prospección.

@@ -15,9 +15,9 @@ CABAL nació del ERP real **Asviin**; hoy funciona con cualquier CSV o Excel de 
 Asviin es solo el origen del contrato de datos: no es una dependencia ni una marca que el
 cliente final necesite conocer.
 
-**Demo pública:** [soberana-reabasto-demo.onrender.com](https://soberana-reabasto-demo.onrender.com)
-(plan Free: la primera visita tras 15 min inactivos puede tardar ~60 s). El dominio propio
-objetivo es **`cabal.soberanaia.com`**, apuntado con un CNAME al servicio Render actual.
+**Demo pública:** [cabal.soberanaia.com](https://cabal.soberanaia.com)
+(plan Free: la primera visita tras 15 min inactivos puede tardar ~60 s). El hostname
+`soberana-reabasto-demo.onrender.com` queda como respaldo interno del servicio Render.
 
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-3123/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -123,7 +123,7 @@ docker run --rm -p 8080:8080 cabal-reabasto-inteligente:local
 
 La demo de ferretería se despliega con el [Blueprint de Render](render.yaml): un solo
 contenedor, HTTPS, health check `/health` y modo lectura (`MLFC_ALLOW_INGEST=false`).
-La guía paso a paso, el dominio objetivo `cabal.soberanaia.com` y lo que se necesita de la
+La guía paso a paso, el dominio activo `cabal.soberanaia.com` y lo que se necesita de la
 cuenta están en [docs/DEPLOY.md](docs/DEPLOY.md). El contenedor respeta el puerto `PORT` que
 inyecta el host (Render, Cloud Run, Railway o Fly.io).
 
