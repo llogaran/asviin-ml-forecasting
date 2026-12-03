@@ -248,7 +248,7 @@ def _draw_header(pdf: canvas.Canvas, report: DiagnosisReport, logo: bytes | None
 def _draw_title(pdf: canvas.Canvas, report: DiagnosisReport) -> None:
     pdf.setFillColor(COBALT)
     pdf.setFont(FONT_HEADING_REGULAR, 8.5)
-    pdf.drawString(MARGIN, PAGE_HEIGHT - MARGIN - 54.0, TAGLINE)
+    pdf.drawString(MARGIN, PAGE_HEIGHT - MARGIN - 58.0, TAGLINE)
 
     title = "DIAGNÓSTICO DE SALUD DE INVENTARIO"
     title_size = _fit_font(
@@ -256,17 +256,17 @@ def _draw_title(pdf: canvas.Canvas, report: DiagnosisReport) -> None:
     )
     pdf.setFillColor(NAVY)
     pdf.setFont(FONT_DISPLAY, title_size)
-    pdf.drawString(MARGIN, PAGE_HEIGHT - MARGIN - 74.0, title)
+    pdf.drawString(MARGIN, PAGE_HEIGHT - MARGIN - 84.0, title)
 
     pdf.setFillColor(NAVY)
     pdf.setFont(FONT_HEADING, 13.5)
-    pdf.drawString(MARGIN, PAGE_HEIGHT - MARGIN - 92.0, report.business_name)
+    pdf.drawString(MARGIN, PAGE_HEIGHT - MARGIN - 104.0, report.business_name)
 
     pdf.setFillColor(SECONDARY)
     pdf.setFont(FONT_BODY, 8.5)
     pdf.drawString(
         MARGIN,
-        PAGE_HEIGHT - MARGIN - 106.0,
+        PAGE_HEIGHT - MARGIN - 120.0,
         f"Periodo analizado: {report.date_range_start} a {report.date_range_end}",
     )
 
