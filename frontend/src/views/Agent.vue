@@ -46,7 +46,7 @@ async function askSuggestion(suggestion) {
   scrollToBottom()
 }
 
-// The dashboard's "Pregunta a Soberana" box lands here with ?q=…
+// The dashboard's "Pregunta a Cabal" box lands here with ?q=…
 onMounted(async () => {
   if (!dashboard.loaded && !dashboard.loading) {
     await dashboard.fetchDiagnosis()
@@ -84,10 +84,11 @@ watch(
     <div ref="list" class="chat-log flex-grow-1 pa-4">
       <div v-if="!agent.messages.length" class="text-center pa-8">
         <v-icon icon="mdi-robot-outline" size="56" color="primary" />
-        <p class="text-h6 mt-2">Hola, soy Soberana</p>
+        <p class="text-h6 mt-2">Hola, soy Cabal</p>
         <p class="text-body-2 text-medium-emphasis">
           Pregúntame sobre tu inventario: cuánto pedir, qué se agota, cómo va la demanda.
         </p>
+        <p class="text-caption text-primary mt-1">El inventario exacto. Tu dinero en su lugar.</p>
         <div class="d-flex flex-wrap justify-center ga-2 mt-4">
           <v-chip
             v-for="suggestion in suggestions"
@@ -129,7 +130,7 @@ watch(
 
   <v-card v-else class="assistant-locked pa-6 text-center">
     <v-icon icon="mdi-robot-off-outline" size="52" color="secondary" />
-    <h1 class="text-h6 mt-3">Asistente Soberana</h1>
+    <h1 class="text-h6 mt-3">Asistente Cabal</h1>
     <p class="text-body-2 text-medium-emphasis mt-2 mb-0">
       {{ CHAT_UNAVAILABLE_TEXT }}. Mientras tanto, consulta tu panel de reabasto.
     </p>

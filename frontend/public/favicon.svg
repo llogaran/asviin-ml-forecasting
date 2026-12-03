@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Soberana IA">
-  <rect width="64" height="64" rx="14" fill="#1F3A5F" />
-  <rect x="8" y="8" width="48" height="48" rx="10" fill="none" stroke="#2C5F8A" stroke-width="2" />
-  <path d="M44 22.5c-2.4-2.6-5.7-4-9.6-4-6 0-10.2 2.9-10.2 7.5 0 4.4 3.6 6.4 9.8 7.7 4.9 1 6.6 1.9 6.6 3.8 0 2-2.2 3.3-5.7 3.3-3.7 0-6.8-1.4-9.4-4l-3.9 3.7c3 3.3 7.6 5.2 13.1 5.2 6.7 0 11.1-3.1 11.1-8.2 0-4.6-3.4-6.7-10.2-8-4.5-.9-6.2-1.7-6.2-3.5 0-1.8 2-2.9 5.2-2.9 3 0 5.6 1 7.8 2.9z" fill="#F4F6F9" />
-  <circle cx="50" cy="50" r="4" fill="#2C5F8A" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">CABAL</title>
+  <rect width="64" height="64" rx="14" fill="#0F2537"/>
+  <text x="14" y="45" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="38" font-weight="700" fill="#FFFFFF">C</text>
+  <rect x="13" y="48" width="38" height="6" rx="3" fill="#1D63ED"/>
 </svg>

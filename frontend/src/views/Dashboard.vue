@@ -105,12 +105,17 @@ async function exportPdf() {
     </template>
   </v-alert>
 
-  <v-alert v-else-if="!summary" type="info" variant="tonal" title="Aún no hay datos" class="mb-4">
-    <p class="text-body-2 mb-0">
+  <v-card v-else-if="!summary" class="empty-state pa-6 pa-sm-8 text-center mb-4">
+    <v-icon icon="mdi-chart-box-outline" size="48" color="primary" />
+    <p class="text-overline text-secondary mt-3 mb-1">Reabasto inteligente</p>
+    <p class="empty-tagline text-h6 font-weight-bold text-primary mb-2">
+      El inventario exacto. Tu dinero en su lugar.
+    </p>
+    <p class="text-body-2 text-medium-emphasis mb-0">
       Sube tu CSV o Excel de ventas para generar el diagnóstico de tu inventario.
     </p>
-    <v-btn color="primary" class="mt-3" to="/onboarding">Subir CSV o Excel</v-btn>
-  </v-alert>
+    <v-btn color="primary" class="mt-4" to="/onboarding">Subir CSV o Excel</v-btn>
+  </v-card>
 
   <div v-else class="dashboard">
     <div class="dashboard-header mb-3">
@@ -212,11 +217,11 @@ async function exportPdf() {
       </v-card-text>
     </v-card>
 
-    <!-- Bloque 4: pregunta a Soberana -->
+    <!-- Bloque 4: pregunta a Cabal -->
     <v-card>
       <v-card-title class="text-body-1">
         <v-icon icon="mdi-chat-question-outline" class="mr-2" color="primary" />
-        Pregunta a Soberana
+        Pregunta a Cabal
       </v-card-title>
       <v-card-text>
         <template v-if="chatEnabled">
@@ -265,6 +270,13 @@ async function exportPdf() {
 }
 .dashboard-heading {
   min-width: 0;
+}
+.empty-state {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.empty-tagline {
+  text-wrap: balance;
 }
 .reco-table :deep(.v-table__wrapper) {
   overflow-x: auto;

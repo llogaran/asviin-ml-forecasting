@@ -8,30 +8,49 @@ import * as directives from 'vuetify/directives'
 import App from './App.vue'
 import router from './router'
 
-// Sober palette: sober blues/greys on a light theme (mobile-first managers).
+// CABAL typography: Plus Jakarta Sans for display/KPI, Inter for body copy.
+const CABAL_FONT_BODY = "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+const CABAL_FONT_DISPLAY = "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif"
+
+// CABAL palette: deep petroleum blue, functional cobalt and the severity
+// traffic light from docs/BRAND.md (mobile-first managers, high-glare counters).
 const vuetify = createVuetify({
   components,
   directives,
   theme: {
-    defaultTheme: 'soberanaLight',
+    defaultTheme: 'cabalLight',
     themes: {
-      soberanaLight: {
+      cabalLight: {
         dark: false,
         colors: {
-          primary: '#1F3A5F',
-          secondary: '#5B6B7F',
-          accent: '#2C5F8A',
-          background: '#F4F6F9',
-          surface: '#FFFFFF',
-          error: '#B42318',
-          warning: '#B54708',
-          success: '#067647',
-          info: '#2C5F8A',
+          primary: '#0F2537',
+          secondary: '#1D63ED',
+          accent: '#1D63ED',
+          background: '#FFFFFF',
+          surface: '#F4F6F8',
+          'on-surface': '#1C2128',
+          error: '#CF222E',
+          warning: '#BF8700',
+          success: '#1A7F37',
+          info: '#1D63ED',
+        },
+        variables: {
+          'border-color': '#D0D7DE',
         },
       },
     },
   },
   defaults: {
+    // VApp is the tree root: setting the body font here lets every view inherit
+    // it, including plain HTML nodes that do not use a Vuetify text class.
+    // The display stack travels as a CSS custom property for App.vue headings.
+    VApp: {
+      style: {
+        fontFamily: CABAL_FONT_BODY,
+        '--cabal-font-body': CABAL_FONT_BODY,
+        '--cabal-font-display': CABAL_FONT_DISPLAY,
+      },
+    },
     VBtn: { rounded: 'lg', density: 'comfortable' },
     VCard: { rounded: 'lg', elevation: 2 },
   },

@@ -12,7 +12,12 @@ const fluid = computed(() => route.name === 'agente')
 <template>
   <v-app>
     <v-app-bar color="primary" flat>
-      <v-app-bar-title class="font-weight-bold"> SOBERANA IA </v-app-bar-title>
+      <v-app-bar-title class="cabal-title">
+        <span class="cabal-lockup">
+          <span class="cabal-wordmark">CABAL</span>
+          <span class="cabal-endorsement">por Soberana IA</span>
+        </span>
+      </v-app-bar-title>
       <template #append>
         <v-btn to="/" variant="text" prepend-icon="mdi-view-dashboard" aria-label="Panel">
           <span class="d-none d-sm-inline">Panel</span>
@@ -51,6 +56,38 @@ const fluid = computed(() => route.name === 'agente')
   </v-app>
 </template>
 
+<style>
+/* Vuetify's typography utilities hardcode Roboto and win over inherited
+   styles, so the CABAL stacks must be applied to those classes explicitly. */
+.v-application,
+.v-application .text-subtitle-1,
+.v-application .text-subtitle-2,
+.v-application .text-body-1,
+.v-application .text-body-2,
+.v-application .text-button,
+.v-application .text-caption,
+.v-application .text-overline {
+  font-family: var(
+    --cabal-font-body,
+    'Inter',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif
+  );
+}
+
+.v-application .text-h1,
+.v-application .text-h2,
+.v-application .text-h3,
+.v-application .text-h4,
+.v-application .text-h5,
+.v-application .text-h6 {
+  font-family: var(--cabal-font-display, 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif);
+}
+</style>
+
 <style scoped>
 /* Vuetify's v-main padding-top is defeated by spacing classes such as pa-4.
    Reserve the 64px app bar plus a 16px gutter explicitly instead. */
@@ -65,5 +102,46 @@ const fluid = computed(() => route.name === 'agente')
   height: calc(100dvh - 64px);
   margin-top: 64px;
   padding: 0 !important;
+}
+
+/* Brand lockup: CABAL leads, the company endorsement stays small. */
+.cabal-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: 1;
+}
+.cabal-lockup {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  line-height: 1;
+}
+.cabal-wordmark {
+  font-family: var(--cabal-font-display, 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.cabal-endorsement {
+  margin-top: 3px;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  opacity: 0.78;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .cabal-wordmark {
+    font-size: 1.1rem;
+    letter-spacing: 0.03em;
+  }
+  .cabal-endorsement {
+    margin-top: 2px;
+    font-size: 0.5625rem;
+  }
 }
 </style>

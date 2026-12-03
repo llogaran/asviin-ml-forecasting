@@ -1,9 +1,9 @@
 {
-  "name": "soberana-reabasto-frontend",
+  "name": "cabal-reabasto-frontend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Soberana IA — panel ejecutivo de reabasto inteligente (Vue 3 + Vuetify).",
+  "description": "CABAL — panel ejecutivo de reabasto inteligente (Vue 3 + Vuetify).",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
