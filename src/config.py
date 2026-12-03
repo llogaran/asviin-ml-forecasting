@@ -68,7 +68,7 @@ class Settings:
     )
     openai_model: str = field(default_factory=lambda: os.getenv("OPENAI_MODEL", "gpt-4o-mini"))
     demo_url: str = field(
-        default_factory=lambda: os.getenv("MLFC_DEMO_URL", "https://soberanaia.com/demo")
+        default_factory=lambda: os.getenv("MLFC_DEMO_URL", "https://cabal.soberanaia.com")
     )
     allow_ingest: bool = field(default_factory=_allow_ingest_default)
     cors_origins: tuple[str, ...] = field(

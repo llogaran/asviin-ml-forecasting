@@ -84,7 +84,7 @@ def test_pdf_metadata_and_cta(report: DiagnosisReport) -> None:
     assert reader.metadata.title == "CABAL — Diagnóstico de Salud de Inventario"
     assert reader.metadata.author == "Soberana IA"
     assert "Ferretería Prueba" in reader.metadata.subject
-    assert "Agenda una demo" in text
+    assert "Explora la demo" in text
     assert "https://x.example/demo" in text
     assert "METODOLOGÍA" in text
 
@@ -182,7 +182,7 @@ def test_cli_generates_file(tmp_path: Path, dataset: SimpleNamespace) -> None:
 
 def test_demo_url_setting_default() -> None:
     settings = get_settings()
-    assert settings.demo_url == "https://soberanaia.com/demo"
+    assert settings.demo_url == "https://cabal.soberanaia.com"
 
 
 def test_slugify() -> None:

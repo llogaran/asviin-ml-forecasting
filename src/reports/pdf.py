@@ -456,7 +456,7 @@ def _draw_cta(pdf: canvas.Canvas, report: DiagnosisReport, demo_url: str) -> Non
     pdf.setFillColor(COBALT)
     pdf.setFont(FONT_BODY_MEDIUM, 10)
     pdf.drawString(
-        MARGIN + 16, y + height - 40, f"Agenda una demo de 20 min: {demo_url}"
+        MARGIN + 16, y + height - 40, f"Explora la demo en vivo: {demo_url}"
     )
 
 
