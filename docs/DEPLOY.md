@@ -41,15 +41,72 @@ están en [`BRAND.md`](BRAND.md).
 
 ## Dominio propio `cabal.soberanaia.com`
 
-1. En Render: **Settings → Custom Domains → Add Custom Domain**.
-2. En el DNS de `soberanaia.com` crear:
-   - Tipo: `CNAME`
-   - Nombre: `cabal`
-   - Valor: `soberana-reabasto-demo.onrender.com`
-   - Si usas Cloudflare: **DNS only**, no proxy naranja, para que Render emita TLS.
-3. Render emite el certificado HTTPS automáticamente.
-4. Cuando esté activo, actualizar el README y el CTA del PDF si aplica; el enlace de
-   agenda (`https://soberanaia.com/demo`) puede seguir siendo el de ventas.
+La demo vive en Render, pero la marca debe quedar en el subdominio. Son dos pasos:
+primero Render acepta el dominio; después el DNS lo apunta.
+
+### 1. Agregar el dominio en Render
+
+1. Abre el servicio `soberana-reabasto-demo` en Render.
+2. **Settings → Custom Domains → Add Custom Domain**.
+3. Escribe `cabal.soberanaia.com` y guarda.
+4. Render mostrará el destino CNAME que debes usar; normalmente:
+   `soberana-reabasto-demo.onrender.com`.
+
+No cambies el nombre interno del servicio: la URL `*.onrender.com` sigue funcionando
+como respaldo mientras propagas el DNS.
+
+### 2. Crear el CNAME en el DNS de `soberanaia.com`
+
+| Campo | Valor |
+|---|---|
+| Tipo | `CNAME` |
+| Nombre / Host | `cabal` |
+| Destino / Value | `soberana-reabasto-demo.onrender.com` |
+| TTL | Automático / 300 s |
+| Proxy | **DNS only** (si es Cloudflare) |
+
+Reglas:
+
+- El nombre es **solo `cabal`**, no `cabal.soberanaia.com` completo y no `@`.
+- No crees un registro `A` ni `AAAA` para `cabal`; el CNAME es el único registro.
+- Si ya existe un registro con el nombre `cabal` (A, AAAA o CNAME viejo), bórralo antes.
+- En Cloudflare, el interruptor naranja debe quedar **gris (DNS only)** hasta que Render
+  emita el certificado. Si después quieres proxy, usa SSL/TLS **Full (strict)**.
+- Espera la propagación (normalmente 1–10 min; puede tardar más por TTL).
+
+### 3. Dónde se edita según tu proveedor
+
+- **Cloudflare:** dominio → **DNS → Records → Add record** → Type `CNAME`, Name `cabal`,
+  Target `soberana-reabasto-demo.onrender.com`, Proxy **DNS only** → Save.
+- **GoDaddy:** dominio → **DNS → Add New Record** → Type `CNAME`, Host `cabal`, Points to
+  `soberana-reabasto-demo.onrender.com`, TTL 1 hour → Save.
+- **Namecheap:** **Advanced DNS → Add New Record** → Type `CNAME Record`, Host `cabal`,
+  Target `soberana-reabasto-demo.onrender.com`, TTL Automatic → Save.
+- **Hostinger:** **DNS Zone → Add record** → Type `CNAME`, Name `cabal`, Target
+  `soberana-reabasto-demo.onrender.com`, TTL 3600 → Save.
+- **Otro panel:** busca “CNAME” en la zona DNS y usa exactamente los cuatro valores de la
+  tabla anterior.
+
+### 4. Verificar
+
+```bash
+dig +short CNAME cabal.soberanaia.com
+# debe mostrar soberana-reabasto-demo.onrender.com
+
+curl -I https://cabal.soberanaia.com
+# debe responder HTTP/2 200 y un certificado válido
+```
+
+En Render, el dominio debe pasar de “Pending” a **Verified** y mostrar el candado TLS.
+Si falla: confirma que no hay un A/AAAA conflicto, que el proxy de Cloudflare está en DNS
+only y que el CNAME apunta al hostname exacto del servicio.
+
+### 5. Después de verificar
+
+- Actualizar la URL pública en README, OG y CTA del PDF.
+- Mantener `https://soberanaia.com/demo` como agenda comercial si así se decide; la app
+  vive en `cabal.soberanaia.com`.
+- El correo y el dominio matriz de Soberana IA no se tocan.
 
 ## Qué necesito de ti para activarla
 
