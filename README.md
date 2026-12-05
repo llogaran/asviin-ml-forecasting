@@ -212,7 +212,8 @@ output/                PDFs generados (regenerables)
 
 Más detalle: [`docs/DATA_CONTRACT.md`](docs/DATA_CONTRACT.md) (esquema y mapeo),
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (arquitectura y operación),
-[`docs/DECISIONS.md`](docs/DECISIONS.md) (ADRs) y [`docs/BRAND.md`](docs/BRAND.md)
+[`docs/DECISIONS.md`](docs/DECISIONS.md) (ADRs), [`docs/METODOLOGIA.md`](docs/METODOLOGIA.md)
+(fórmulas, límites y por qué el LLM no calcula los KPIs) y [`docs/BRAND.md`](docs/BRAND.md)
 (marca: CABAL es el producto; Soberana IA es la empresa que lo desarrolla).
 
 ## Privacidad y licencia

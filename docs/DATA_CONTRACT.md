@@ -617,6 +617,9 @@ not an ad hoc reader exception.
 
 ## 10. Diagnosis KPIs (M9.1)
 
+> Para la explicación de confianza, límites, rol del LLM y comparación con SQL/Power BI,
+> ver [`METODOLOGIA.md`](METODOLOGIA.md).
+
 The executive diagnosis (`src/diagnosis/service.py`) turns a daily panel into three
 business-facing KPIs, the dashboard alerts and the one-page PDF. All formulas are
 **model-free** (moving averages and cover ratios) so a tenant CSV ingested through
