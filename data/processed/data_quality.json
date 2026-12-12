@@ -1,14 +1,14 @@
 {
-  "cancelled_units_total": 3531.09,
-  "date_max": "2025-12-31",
-  "date_min": "2023-01-01",
+  "cancelled_units_total": 3454.31,
+  "date_max": "2026-11-30",
+  "date_min": "2023-12-01",
   "duplicate_keys": 0,
   "missing_product_refs": 0,
   "negative_stock_rows": 0,
-  "pending_units_total": 13926.87,
-  "promo_rows": 2598,
+  "pending_units_total": 14194.35,
+  "promo_rows": 2649,
   "rows": 65760,
   "series": 60,
-  "stockout_rows": 2206,
-  "zero_sale_share": 0.5228
+  "stockout_rows": 1937,
+  "zero_sale_share": 0.5215
 }

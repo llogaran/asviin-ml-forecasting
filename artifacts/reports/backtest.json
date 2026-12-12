@@ -1,37 +1,37 @@
 {
   "baselines": {
     "croston_sba": {
-      "mae": 2.220043,
-      "wape": 0.590027
+      "mae": 1.879022,
+      "wape": 0.607305
     },
     "naive_seasonal": {
-      "mae": 2.54806,
-      "wape": 0.677205
+      "mae": 2.144155,
+      "wape": 0.692996
     }
   },
   "dataset": {
-    "date_max": "2025-12-31",
-    "date_min": "2023-01-01",
+    "date_max": "2026-11-30",
+    "date_min": "2023-12-01",
     "path": "data/processed/demand_daily.csv",
     "rows": 65760,
     "series": 60,
-    "sha256": "7c05f781c7fba6ab744a991949296d683c2fc8c8bc136b8aa3de6adba9380ac2"
+    "sha256": "9ba6707da8c4431abb7b33f7f38b7a1d1d33f0779ab6745ef60c3301c80604d2"
   },
-  "generated_at": "2026-12-02T20:16:45Z",
+  "generated_at": "2026-12-12T17:59:56Z",
   "holdout": {
-    "date_max": "2025-12-31",
-    "date_min": "2025-12-04",
+    "date_max": "2026-11-30",
+    "date_min": "2026-11-03",
     "rows": 1680,
     "series": 60
   },
   "holdout_days": 28,
   "metrics": {
-    "coverage_90": 0.817857,
+    "coverage_90": 0.854167,
     "holdout_days": 28,
-    "mae": 1.84766,
-    "mase": 0.725124,
+    "mae": 1.521702,
+    "mase": 0.709698,
     "n_series": 60,
-    "wape": 0.491058
+    "wape": 0.491818
   },
   "model": "xgboost_global",
   "model_version": "1.0.0",
@@ -45,21 +45,21 @@
     {
       "branch_id": "B-01",
       "business_id": "BIZ-001",
-      "coverage_90": 0.714286,
-      "croston_mae": 4.74616,
-      "mae": 3.590901,
-      "naive_mae": 4.321429,
+      "coverage_90": 0.607143,
+      "croston_mae": 5.115944,
+      "mae": 4.642439,
+      "naive_mae": 6.285714,
       "product_id": "P-001",
       "rows": 28,
-      "wape": 0.250113
+      "wape": 0.376778
     },
     {
       "branch_id": "B-01",
       "business_id": "BIZ-001",
-      "coverage_90": 0.857143,
-      "croston_mae": 4.103453,
-      "mae": 5.428571,
-      "naive_mae": 3.285714,
+      "coverage_90": 0.928571,
+      "croston_mae": 3.051003,
+      "mae": 2.178571,
+      "naive_mae": 3.857143,
       "product_id": "P-002",
       "rows": 28,
       "wape": 1.0
@@ -67,32 +67,32 @@
     {
       "branch_id": "B-01",
       "business_id": "BIZ-001",
-      "coverage_90": 0.428571,
-      "croston_mae": 7.197276,
-      "mae": 4.599456,
-      "naive_mae": 3.878929,
+      "coverage_90": 0.607143,
+      "croston_mae": 4.877709,
+      "mae": 3.737074,
+      "naive_mae": 4.656071,
       "product_id": "P-003",
       "rows": 28,
-      "wape": 0.196528
+      "wape": 0.213355
     },
     {
       "branch_id": "B-01",
       "business_id": "BIZ-001",
-      "coverage_90": 0.75,
-      "croston_mae": 4.486909,
-      "mae": 3.992879,
-      "naive_mae": 4.608929,
+      "coverage_90": 0.785714,
+      "croston_mae": 3.91316,
+      "mae": 3.432267,
+      "naive_mae": 4.250357,
       "product_id": "P-004",
       "rows": 28,
-      "wape": 0.246496
+      "wape": 0.262384
     },
     {
       "branch_id": "B-01",
       "business_id": "BIZ-001",
-      "coverage_90": 0.821429,
-      "croston_mae": 3.899334,
-      "mae": 4.321429,
-      "naive_mae": 5.107143,
+      "coverage_90": 0.928571,
+      "croston_mae": 3.417474,
+      "mae": 1.785714,
+      "naive_mae": 2.464286,
       "product_id": "P-005",
       "rows": 28,
       "wape": 1.0
@@ -101,9 +101,9 @@
       "branch_id": "B-01",
       "business_id": "BIZ-001",
       "coverage_90": 0.857143,
-      "croston_mae": 1.45802,
-      "mae": 0.923214,
-      "naive_mae": 2.089643,
+      "croston_mae": 1.652158,
+      "mae": 0.865,
+      "naive_mae": 1.475,
       "product_id": "P-006",
       "rows": 28,
       "wape": 1.0
@@ -111,10 +111,10 @@
     {
       "branch_id": "B-01",
       "business_id": "BIZ-001",
-      "coverage_90": 0.75,
-      "croston_mae": 2.829167,
-      "mae": 2.428571,
-      "naive_mae": 3.821429,
+      "coverage_90": 0.857143,
+      "croston_mae": 2.226339,
+      "mae": 1.892857,
+      "naive_mae": 2.071429,
       "product_id": "P-007",
       "rows": 28,
       "wape": 1.0
@@ -122,10 +122,10 @@
     {
       "branch_id": "B-01",
       "business_id": "BIZ-001",
-      "coverage_90": 0.857143,
-      "croston_mae": 2.109018,
-      "mae": 1.75,
-      "naive_mae": 2.071429,
+      "coverage_90": 0.892857,
+      "croston_mae": 1.809097,
+      "mae": 1.035714,
+      "naive_mae": 1.607143,
       "product_id": "P-008",
       "rows": 28,
       "wape": 1.0
@@ -134,20 +134,20 @@
       "branch_id": "B-01",
       "business_id": "BIZ-001",
       "coverage_90": 0.928571,
-      "croston_mae": 2.520379,
-      "mae": 1.871231,
-      "naive_mae": 2.928571,
+      "croston_mae": 2.568035,
+      "mae": 2.214286,
+      "naive_mae": 2.464286,
       "product_id": "P-009",
       "rows": 28,
-      "wape": 1.04789
+      "wape": 1.0
     },
     {
       "branch_id": "B-01",
       "business_id": "BIZ-001",
-      "coverage_90": 0.892857,
-      "croston_mae": 0.860034,
-      "mae": 0.428571,
-      "naive_mae": 0.714286,
+      "coverage_90": 0.928571,
+      "croston_mae": 0.820667,
+      "mae": 0.392857,
+      "naive_mae": 0.821429,
       "product_id": "P-010",
       "rows": 28,
       "wape": 1.0

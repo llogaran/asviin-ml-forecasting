@@ -75,7 +75,7 @@ Queremos ser honestos sobre qué está listo y qué se valida en un piloto:
 | Diagnóstico de 1 página y dashboard | **Disponible.** Los tres KPIs son *model-free*: medias móviles de 7/30/90 días y razones de cobertura sobre el panel. Se generan al instante con un CSV recién ingerido, sin reentrenar. |
 | Onboarding CSV/Excel y PDF | **Disponible** para cualquier negocio que pueda exportar ventas y stock. |
 | Pronóstico de demanda (XGBoost p10/p50/p90) | **Piloto.** Entrenado y evaluado con holdout temporal sobre datos sintéticos; se activa al conectar el histórico completo del cliente. |
-| Recomendación de reabasto | **Piloto.** Punto de pedido y cantidad a partir del pronóstico, lead time, stock y nivel de servicio objetivo (95 %; fill rate simulado 89.19 %). |
+| Recomendación de reabasto | **Piloto.** Punto de pedido y cantidad a partir del pronóstico, lead time, stock y nivel de servicio objetivo (95 %; fill rate simulado 94.03 %). |
 | Monitoreo de deriva (PSI + KS) | **Piloto.** Reporte reproducible; umbrales y operación continua se ajustan con el cliente. |
 | Agente conversacional | **Demo / fase de implementación.** Offline determinista por defecto; el modo LLM es opcional y cae al modo offline ante cualquier fallo. |
 
@@ -162,19 +162,19 @@ inyecta el host (Render, Cloud Run, Railway o Fly.io).
 
 Dataset sintético de ferretería, determinístico (`seed=42`, 1,096 días): 20 SKUs (6
 insumos, 14 vendibles; 5 kits con receta), 3 sucursales, 60 series diarias y 65,760
-filas. Periodo **2023-01-01 → 2025-12-31**. Calidad del panel: 52.28 % de serie-días sin
-venta, 2,206 serie-días con quiebre, 0 llaves duplicadas y 0 stock negativo.
+filas. Periodo **2023-12-01 → 2026-11-30**. Calidad del panel: 52.15 % de serie-días sin
+venta, 1,937 serie-días con quiebre, 0 llaves duplicadas y 0 stock negativo.
 
-**Backtest del modelo global** (holdout temporal de 28 días, 2025-12-04 → 2025-12-31,
+**Backtest del modelo global** (holdout temporal de 28 días, 2026-11-03 → 2026-11-30,
 1,680 filas, 60 series; unidades tras invertir `log1p`):
 
 | Modelo | WAPE | MAE | MASE | Cobertura p10–p90 |
 |---|---:|---:|---:|---:|
-| **CABAL (XGBoost p50)** | **0.4911** | **1.8477** | **0.7251** | **81.79 %** |
-| Naive estacional | 0.6772 | 2.5481 | 1.0000 | — |
-| Croston/SBA | 0.5900 | 2.2200 | — | — |
+| **CABAL (XGBoost p50)** | **0.4918** | **1.5217** | **0.7097** | **85.42 %** |
+| Naive estacional | 0.6930 | 2.1442 | 1.0000 | — |
+| Croston/SBA | 0.6073 | 1.8790 | — | — |
 
-El modelo reduce el WAPE **27.5 %** frente al naive estacional y **16.8 %** frente a
+El modelo reduce el WAPE **29.0 %** frente al naive estacional y **19.0 %** frente a
 Croston/SBA. MASE se escala con el MAE del naive en el mismo holdout.
 
 **Impacto en reabasto** (simulación determinística sobre el holdout, 60 series, política
@@ -182,9 +182,9 @@ de revisión periódica con 95 % de nivel de servicio y 7 días de revisión):
 
 | Indicador | Con pronóstico | Con naive | Mejora |
 |---|---:|---:|---:|
-| Días con quiebre | **117** | 140 | **−16.4 %** |
-| Nivel de servicio (fill rate) | **89.19 %** | 87.31 % | **+1.88 pp** |
-| Inventario promedio (unidades) | **51.17** | 51.88 | **−1.37 %** |
+| Días con quiebre | **77** | 95 | **−18.95 %** |
+| Nivel de servicio (fill rate) | **94.03 %** | 92.25 % | **+1.78 pp** |
+| Inventario promedio (unidades) | **48.09** | 48.31 | **−0.46 %** |
 
 > Estas cifras validan el pipeline sobre datos sintéticos; no son una garantía de
 > producción ni sustituyen un piloto con datos reales del cliente.

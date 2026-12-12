@@ -1,26 +1,26 @@
 {
   "forecast_driven": {
-    "avg_on_hand_units": 51.17,
+    "avg_on_hand_units": 48.09,
     "days": 1680,
-    "service_level": 0.8919,
-    "stockout_days": 117,
-    "stockout_units": 683.56
+    "service_level": 0.9403,
+    "stockout_days": 77,
+    "stockout_units": 310.16
   },
-  "generated_at": "2026-12-02T20:16:45Z",
+  "generated_at": "2026-12-12T17:59:56Z",
   "holdout": {
-    "date_max": "2025-12-31",
-    "date_min": "2025-12-04",
+    "date_max": "2026-11-30",
+    "date_min": "2026-11-03",
     "days": 1680,
     "series": 60
   },
   "model": "xgboost_global",
   "model_version": "1.0.0",
   "naive_driven": {
-    "avg_on_hand_units": 51.88,
+    "avg_on_hand_units": 48.31,
     "days": 1680,
-    "service_level": 0.8731,
-    "stockout_days": 140,
-    "stockout_units": 802.14
+    "service_level": 0.9225,
+    "stockout_days": 95,
+    "stockout_units": 402.98
   },
   "note": "Positive relative improvements mean the forecast-driven policy holds fewer units on average, has fewer stockout days, or serves a higher share of demand than the naive seasonal policy. The planning driver is 70% of the p50 plus 30% of the p90: the conditional median of a zero-inflated series is often 0, so planning on the median alone would systematically under-stock intermittent SKUs. The blend keeps the median's stability while pricing the upside tail; it is the same signal used by Forecaster.recommend().",
   "policy": {
@@ -40,10 +40,10 @@
     "z_score": 1.6449
   },
   "relative_improvement": {
-    "avg_on_hand_reduction_pct": 1.37,
-    "service_level_gain_pp": 1.88,
-    "stockout_days_reduction_pct": 16.43
+    "avg_on_hand_reduction_pct": 0.46,
+    "service_level_gain_pp": 1.78,
+    "stockout_days_reduction_pct": 18.95
   },
   "schema_version": "1.0.0",
-  "summary": "Forecast-driven vs naive-driven replenishment: stockout days 117 vs 140, service level 89.19% vs 87.31%, average on-hand 51.17 vs 51.88 units."
+  "summary": "Forecast-driven vs naive-driven replenishment: stockout days 77 vs 95, service level 94.03% vs 92.25%, average on-hand 48.09 vs 48.31 units."
 }

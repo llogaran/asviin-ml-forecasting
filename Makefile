@@ -18,7 +18,7 @@ install: venv
 	$(PIP) install -e ".[dev]"
 
 data:
-	$(PY) -m src.pipelines.synthetic_generator --out data --days 1096 --products 20 --branches 3 --seed 42
+	$(PY) -m src.pipelines.synthetic_generator --out data --start 2023-12-01 --days 1096 --products 20 --branches 3 --seed 42
 	$(PY) -m src.pipelines.etl --raw data/raw --out data/processed/demand_daily.csv
 
 data-quick:

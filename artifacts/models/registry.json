@@ -1,37 +1,37 @@
 {
   "champion": "xgboost_global",
   "dataset": {
-    "date_max": "2025-12-31",
-    "date_min": "2023-01-01",
+    "date_max": "2026-11-30",
+    "date_min": "2023-12-01",
     "path": "data/processed/demand_daily.csv",
     "rows": 65760,
     "series": 60,
-    "sha256": "7c05f781c7fba6ab744a991949296d683c2fc8c8bc136b8aa3de6adba9380ac2"
+    "sha256": "9ba6707da8c4431abb7b33f7f38b7a1d1d33f0779ab6745ef60c3301c80604d2"
   },
-  "generated_at": "2026-12-02T20:16:45Z",
+  "generated_at": "2026-12-12T17:59:56Z",
   "models": {
     "xgboost_global": {
       "artifact": "xgboost_global.joblib",
       "baselines": {
         "croston_sba": {
-          "mae": 2.220043,
-          "wape": 0.590027
+          "mae": 1.879022,
+          "wape": 0.607305
         },
         "naive_seasonal": {
-          "mae": 2.54806,
-          "wape": 0.677205
+          "mae": 2.144155,
+          "wape": 0.692996
         }
       },
       "holdout_days": 28,
       "metrics": {
-        "coverage_90": 0.817857,
+        "coverage_90": 0.854167,
         "holdout_days": 28,
-        "mae": 1.84766,
-        "mase": 0.725124,
+        "mae": 1.521702,
+        "mase": 0.709698,
         "n_series": 60,
-        "wape": 0.491058
+        "wape": 0.491818
       },
-      "trained_at": "2026-12-02T20:16:45Z"
+      "trained_at": "2026-12-12T17:59:56Z"
     }
   },
   "schema_version": "1.0.0"
