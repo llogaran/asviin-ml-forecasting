@@ -185,7 +185,7 @@ async function exportPdf() {
               <th>Producto</th>
               <th>Sucursal</th>
               <th class="text-right">Sugerido (pzas)</th>
-              <th class="text-right">Confianza</th>
+              <th class="text-right">Cobertura (días)</th>
               <th class="text-right">Acción</th>
             </tr>
           </thead>
@@ -202,7 +202,9 @@ async function exportPdf() {
               <td class="text-right font-weight-bold text-primary">
                 {{ Math.round(row.suggested_units) }}
               </td>
-              <td class="text-right">{{ row.confidence_pct }}%</td>
+              <td class="text-right">
+                {{ row.days_of_cover == null ? '—' : Math.round(row.days_of_cover) }}
+              </td>
               <td class="text-right">
                 <v-btn size="small" color="primary" variant="tonal" @click="order(row)">
                   Pedir

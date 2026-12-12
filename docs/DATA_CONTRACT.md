@@ -669,7 +669,7 @@ Notation per (branch, product) series over the analysed window ending at `T`:
 | Días de cobertura | `stock / mean30` (null when `mean30 = 0`). | Alerts, findings, recommendations. |
 | Días de riesgo | `risk_days = lead + 7` per series; the series is critical when its cover is below it. | Stockout KPI, alerts, findings. |
 | Sugerido semanal | `max(0, mean30 × (lead + 7 + 7) − stock)` for critical series: lead time + safety stock (7) + one week of review. | Dashboard table, PDF finding 1. |
-| Confianza (%) | `50 + 45 × regularity`, where `regularity` = fraction of the last 8 weeks with at least one sale, clamped to [50, 95]. | Recommendations table. |
+| Score de regularidad | `50 + 45 × regularity`, where `regularity` = fraction of the last 8 weeks with at least one sale, clamped to [50, 95]. It is a heuristic score, **not** a statistical confidence interval. | Internal recommendation payload; the dashboard now shows coverage days. |
 | Patrón de fin de semana | `mean(weekend sales) / mean(weekday sales) − 1` over the last 90 days; reported when ≥ +10%. | PDF finding 3. |
 | Tendencia mensual | `mean(last 30d) / mean(previous 30d) − 1`; reported when \|change\| ≥ 10%. | PDF finding 3 (fallback). |
 

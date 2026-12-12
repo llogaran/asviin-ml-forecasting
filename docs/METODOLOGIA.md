@@ -122,10 +122,12 @@ error de definición que corregimos.
 |---|---|---|
 | Días de cobertura | `stock / mean30` | Alertas y hallazgos |
 | Pedido sugerido | `max(0, mean30 × (lead + 7 + 7) − stock)` | Tabla de reabasto y PDF |
-| Confianza | `50 + 45 × regularidad`, acotada a 50–95% | Tabla de recomendaciones |
-| Regularidad | proporción de las últimas 8 semanas con al menos una venta | Confianza |
+| Score de regularidad | `50 + 45 × regularidad`, acotado a 50–95% | Payload interno de recomendaciones |
+| Regularidad | proporción de las últimas 8 semanas con al menos una venta | Score de regularidad |
 | Patrón de fin de semana | `mean(fin de semana) / mean(entre semana) − 1` | Hallazgo si ≥ +10% |
 | Tendencia mensual | `mean(últimos 30d) / mean(30d previos) − 1` | Hallazgo si ≥ ±10% |
+
+El “score de regularidad” **no es un intervalo de confianza estadística**; es una señal heurística de consistencia semanal. Por eso el PDF ya no lo muestra como “Confianza”.
 
 Los umbrales viven como constantes en `src/diagnosis/service.py`. Cambiarlos es
 una decisión de negocio y debe reflejarse en `DATA_CONTRACT.md` §10.
