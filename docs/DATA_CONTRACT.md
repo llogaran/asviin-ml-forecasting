@@ -38,7 +38,7 @@ drift report schema; those are documented by their own modules and the specifica
   backups, no credentials and no personal information. See ADR-001 and ADR-008 in
   `docs/DECISIONS.md`.
 - It is produced by `src/pipelines/synthetic_generator.py`. Default parameters: 1096
-  calendar days, 20 products, 3 branches, seed 42, start date `2023-01-01`. The full run
+  calendar days, 20 products, 3 branches, seed 42, start date `2023-12-01`. The full run
   uses exactly three branches (`B-01` Matriz Centro, `B-02` Sucursal Norte, `B-03` Bodega
   Sur) with approximate demand multipliers 1.0 / 0.62 / 0.38.
 - Determinism: with the same seed and parameters the generator emits byte-identical CSVs.

@@ -6,7 +6,7 @@
 [`src/diagnosis/service.py`](../src/diagnosis/service.py).
 **Versión ejecutiva de una página:** [`cabal-metodologia-confianza.pdf`](assets/cabal-metodologia-confianza.pdf).
 
-**Ventana del diagnóstico:** por defecto se analizan los **últimos 12 meses** (`DIAGNOSIS_HISTORY_DAYS = 365`). El pipeline de pronóstico conserva su historia más larga; el diagnóstico de 1 página no exige 36 meses al cliente.
+**Ventana del diagnóstico:** por defecto se analizan los **últimos 12 meses** (`DIAGNOSIS_HISTORY_DAYS = 364`). El pipeline de pronóstico conserva su historia más larga; el diagnóstico de 1 página no exige 36 meses al cliente.
 
 ---
 

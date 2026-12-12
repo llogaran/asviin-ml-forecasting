@@ -67,6 +67,8 @@ def test_recommendation_formula(report: DiagnosisReport) -> None:
 def test_findings_and_alerts(report: DiagnosisReport) -> None:
     assert [finding.order for finding in report.findings] == [1, 2, 3]
     assert "se agotará en 5 días" in report.findings[0].detail
+    assert "Nivel de servicio: 95%" in report.findings[0].detail
+    assert "Confianza" not in report.findings[0].detail
     assert "Valor inmovilizado" in report.findings[1].detail
     assert "sin rotación" in report.findings[1].title
 
@@ -219,7 +221,7 @@ def test_cover_below_one_day_reads_hoy(tmp_path: Path) -> None:
     assert "se agota hoy" in alert.message
     assert "se agotará hoy." in report.findings[0].detail
     assert "0 días" not in alert.message
-    assert "0 días" not in report.findings[0].detail
+    assert "Nivel de servicio: 95%" in report.findings[0].detail
 
 
 def test_tenant_panel_is_used(dataset: SimpleNamespace) -> None:

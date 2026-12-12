@@ -61,7 +61,7 @@ MEXICO_TZ = ZoneInfo("America/Mexico_City")
 #: Default diagnosis window: the last 12 months; the forecasting pipeline keeps
 #: its own 36-month history. 12 months is enough for 7/30/90-day diagnostics and
 #: lowers the data burden for a first client.
-DIAGNOSIS_HISTORY_DAYS = 365
+DIAGNOSIS_HISTORY_DAYS = 364
 #: Dead-stock window and threshold: < 3 sales in 90 days ~ < 1 sale every 30 days.
 DEAD_STOCK_WINDOW_DAYS = 90
 DEAD_STOCK_MAX_SALES = 3.0
@@ -522,9 +522,8 @@ class DiagnosisService:
                     order=1,
                     title=f"{top['product_name']} en {top['branch_id']}",
                     detail=(
-                        f"se agotará {when}. Sugerido: pedir "
-                        f"{top['suggested_units']:.0f} pzas. "
-                        f"Confianza: {int(top['confidence_pct'])}%."
+                        f"se agotará {when}. Nivel de servicio: 95%. "
+                        f"Sugerido: pedir {top['suggested_units']:.0f} pzas."
                     ),
                 )
             )
