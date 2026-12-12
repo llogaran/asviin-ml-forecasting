@@ -246,6 +246,9 @@ hay una “caja negra” que impida explicar la diferencia.
   hereda ese error.
 - **Quiebres censurados.** Un cero de ventas puede ser “no se vendió” o “no
   había stock”; el panel usa `stockout_flag` cuando existe, pero no adivina.
+- **`stockout_flag` faltante.** Si el export del cliente no trae esa columna,
+  “ventas recuperables” se reporta en 0; no se inventa una pérdida. La ingesta
+  puede marcarla cuando detecta stock agotado con venta.
 - **Estacionalidad limitada.** El diagnóstico inicial detecta patrones simples;
   el piloto calibra modelos con más historia.
 - **Umbrales de negocio.** 3 ventas/90 días, 180 días de cobertura y 7 días de
