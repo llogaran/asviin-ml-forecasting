@@ -41,7 +41,7 @@ li{margin-bottom:1mm}
   </div>
 
   <h1>Los números no los escribe un LLM.</h1>
-  <p class="sub">CABAL calcula con un motor determinista en Python/pandas y dibuja el PDF con ReportLab. La IA es una capa de eficiencia y conversación; no inventa las cifras.</p>
+  <p class="sub">CABAL calcula con un motor determinista en Python/pandas y dibuja el PDF con ReportLab. La IA es una capa de eficiencia y conversación; no inventa las cifras. El diagnóstico analiza los últimos 12 meses.</p>
 
   <div class="lead"><strong>Misma versión + mismos datos + mismo corte = mismos KPIs.</strong> Cada cifra se puede recalcular desde el CSV.</div>
 
@@ -58,8 +58,8 @@ li{margin-bottom:1mm}
     </div>
     <div class="card" style="border-color:var(--green)">
       <h3>Ventas recuperables</h3>
-      <p>Demanda a 30 días que el stock actual no cubre.</p>
-      <span class="formula">Σ max(0, 30 × (0.7 mean30 + 0.3 mean7) − stock) × precio</span>
+      <p>Ventas no atendidas por quiebres observados en los últimos 30 días.</p>
+      <span class="formula">Σ min(proy30, stockout_days_30 × mean30) × precio<br/>solo quiebres observados en 30 días</span>
     </div>
   </div>
 

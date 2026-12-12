@@ -84,6 +84,10 @@ cobertura, no el modelo de pronóstico. El PDF lo dice explícitamente («el pro
 modelos se activa al conectar el histórico completo»). Las métricas del apéndice
 corresponden al modelo, no a los KPIs del PDF.
 
+El diagnóstico analiza por defecto los **últimos 12 meses**; el pipeline de pronóstico
+conserva su historia más larga. **Ventas recuperables** son las ventas no atendidas por
+quiebres observados en los últimos 30 días, no la necesidad normal de reabasto.
+
 ## Inicio rápido
 
 Requisitos: Python 3.12, Node 22+ para el frontend y Docker solo si quieres el paquete

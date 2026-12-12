@@ -6,6 +6,8 @@
 [`src/diagnosis/service.py`](../src/diagnosis/service.py).
 **Versión ejecutiva de una página:** [`cabal-metodologia-confianza.pdf`](assets/cabal-metodologia-confianza.pdf).
 
+**Ventana del diagnóstico:** por defecto se analizan los **últimos 12 meses** (`DIAGNOSIS_HISTORY_DAYS = 365`). El pipeline de pronóstico conserva su historia más larga; el diagnóstico de 1 página no exige 36 meses al cliente.
+
 ---
 
 ## 1. La respuesta corta
@@ -101,11 +103,18 @@ La proyección a 30 días es un mezcla 70/30:
 
 ```text
 proyección30 = 30 × (0.7 × mean30 + 0.3 × mean7)
-recuperables = Σ max(0, proyección30 − stock) × price
+stockout_days_30 = días de los últimos 30 con stockout_flag = 1
+recuperables = Σ min(proyección30, stockout_days_30 × mean30) × price
 ```
 
 La media de 30 días da el nivel; la de 7 días permite que un cambio reciente
-mueva el número sin perseguir ruido de un solo día.
+mueva el número sin perseguir ruido de un solo día. El **cap** en la proyección
+evita que la pérdida estimada supere la demanda esperada.
+
+**Importante:** “ventas recuperables” no es la necesidad normal de reabasto
+(`proyección30 − stock`). Esa segunda cifra es un requerimiento de compra y
+puede ser mucho mayor que el riesgo de quiebre; usarla como “ventas” era el
+error de definición que corregimos.
 
 ### 3.4 Métricas derivadas
 

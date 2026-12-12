@@ -627,7 +627,10 @@ business-facing KPIs, the dashboard alerts and the one-page PDF. All formulas ar
 the default dataset (`data/processed/`) or the tenant's
 (`data/tenants/<business_id>/processed/`); a syntactically valid but unknown tenant id is
 answered with 404 (no silent fallback) and a malformed id with 422. All amounts are MXN,
-formatted es-MX (`$1,234.56 MXN`).
+formatted es-MX (`$1,234.56 MXN`). By default the diagnosis analyses the **last 12
+months** (`DIAGNOSIS_HISTORY_DAYS = 365`); the forecasting pipeline keeps its own longer
+history. This lowers the data burden for a first client without changing the 7/30/90-day
+KPI definitions.
 
 Notation per (branch, product) series over the analysed window ending at `T`:
 `stock` = last `stock_on_hand`, `price`/`cost` = last unit price/cost,
@@ -651,13 +654,13 @@ Notation per (branch, product) series over the analysed window ending at `T`:
 | **SKU count** | `critical_sku_count` is the number of unique `product_id` values over critical series: two branches of the same product count once. The amount still sums every critical series. |
 | **Interpretación** | SKUs whose cover does not reach the lead time plus its safety buffer. The amount prices the units the current stock cannot serve inside that per-series window — revenue at stake, not a full-month figure. |
 
-### 10.3 Ventas recuperables
+### 10.3 Ventas recuperables (por quiebres observados)
 
 | Aspect | Definition |
 |---|---|
-| **Formula** | `Σ max(0, proyección30 − stock) × price`, where `proyección30 = 30 × (0.7·mean30 + 0.3·mean7)`. |
-| **Threshold** | Only series whose 30-day projection exceeds the available stock contribute. |
-| **Interpretación** | Monthly revenue the business would capture by replenishing on time. The 70/30 blend follows the same median-vs-uptail rationale as the serving blend (ADR-009): the month average anchors the level, the last week lets a recent trend move the number without chasing noise. |
+| **Formula** | `Σ min(proyección30, stockout_days_30 × mean30) × price`, where `proyección30 = 30 × (0.7·mean30 + 0.3·mean7)` and `stockout_days_30` is the count of days in the last 30 with `stockout_flag = 1`. |
+| **Threshold** | Only series with at least one observed stockout day contribute. The cap at `proyección30` prevents the estimate from exceeding projected demand. |
+| **Interpretación** | Estimated sales that were not served because of observed stockouts in the last 30 days. It is **not** the normal 30-day replenishment need (`proyección30 − stock`); that is a purchasing requirement and would be much larger than the revenue at risk. The 70/30 blend is used only as the demand cap. |
 
 ### 10.4 Derived diagnostics
 
