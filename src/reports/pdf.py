@@ -150,7 +150,7 @@ def build_pdf(
     findings_bottom = _draw_findings(pdf, report)
     methodology_top = min(findings_bottom - 24.0, 340.0)
     _draw_methodology(pdf, report, methodology_top)
-    _draw_cta(pdf, report, demo_url or f"https://{BRAND_SITE}/demo")
+    _draw_cta(pdf, report, demo_url or "https://cabal.soberanaia.com")
     _draw_footer(pdf)
 
     pdf.showPage()
@@ -312,8 +312,8 @@ def _draw_kpis(pdf: canvas.Canvas, report: DiagnosisReport) -> None:
         box_height,
         "VENTAS RECUPERABLES",
         report.recoverable_sales.money.formatted,
-        f"por mes\n{_plural(report.recoverable_sales.sku_count, 'SKU', 'SKUs')} "
-        "con reabasto inteligente",
+        f"quiebres de los últimos 30 días\n"
+        f"{_plural(report.recoverable_sales.sku_count, 'SKU', 'SKUs')} con ventas no atendidas",
         RECOVERY_FILL,
         RECOVERY_ACCENT,
     )

@@ -58,6 +58,10 @@ LOGGER = logging.getLogger(__name__)
 
 MEXICO_TZ = ZoneInfo("America/Mexico_City")
 
+#: Default diagnosis window: the last 12 months; the forecasting pipeline keeps
+#: its own 36-month history. 12 months is enough for 7/30/90-day diagnostics and
+#: lowers the data burden for a first client.
+DIAGNOSIS_HISTORY_DAYS = 365
 #: Dead-stock window and threshold: < 3 sales in 90 days ~ < 1 sale every 30 days.
 DEAD_STOCK_WINDOW_DAYS = 90
 DEAD_STOCK_MAX_SALES = 3.0
@@ -188,6 +192,11 @@ class DiagnosisService:
             if column not in frame.columns:
                 frame[column] = 0.0
             frame[column] = pd.to_numeric(frame[column], errors="coerce").fillna(0.0)
+        if "stockout_flag" not in frame.columns:
+            frame["stockout_flag"] = 0
+        frame["stockout_flag"] = (
+            pd.to_numeric(frame["stockout_flag"], errors="coerce").fillna(0).clip(0, 1)
+        )
         if "lead_time_days" not in frame.columns:
             frame["lead_time_days"] = 0
         frame["lead_time_days"] = (
@@ -277,7 +286,15 @@ class DiagnosisService:
             projection = PROJECTION_HORIZON_DAYS * (
                 PROJECTION_LONG_WEIGHT * mean_30 + PROJECTION_RECENT_WEIGHT * mean_7
             )
-            recoverable_units = max(0.0, projection - stock)
+            # "Recuperable" is the demand lost on observed stockout days in the
+            # last 30 days, capped at the projected demand. It is NOT the normal
+            # 30-day replenishment need (projection - stock): that number is a
+            # purchasing requirement and would be much larger than the revenue
+            # at risk, which made the KPI incoherent for a finance audience.
+            stockout_days_30 = float(group.tail(30)["stockout_flag"].sum())
+            recoverable_units = (
+                min(projection, stockout_days_30 * mean_30) if mean_30 > 0 else 0.0
+            )
             suggestion_days = lead_time + SAFETY_STOCK_DAYS + SUGGESTION_EXTRA_DAYS
             suggested = max(0.0, mean_30 * suggestion_days - stock) if critical else 0.0
 
@@ -299,6 +316,7 @@ class DiagnosisService:
                     "deficit_risk": deficit_risk,
                     "lost_value": deficit_risk * price,
                     "projection_30d": projection,
+                    "stockout_days_30": stockout_days_30,
                     "recoverable_units": recoverable_units,
                     "recoverable_value": recoverable_units * price
                     if recoverable_units > 0
@@ -357,8 +375,16 @@ class DiagnosisService:
         """Build the full diagnosis for a business (tenant or default panel)."""
         resolved_id, panel_dir = self._resolve_business(business_id)
         panel = self._load_panel(panel_dir)
-        start_ts = _parse_date(date_start, "date_start") if date_start else panel["date"].min()
         end_ts = _parse_date(date_end, "date_end") if date_end else panel["date"].max()
+        if date_start:
+            start_ts = _parse_date(date_start, "date_start")
+        else:
+            # The diagnosis is intentionally a 12-month analysis; the model
+            # pipeline can use a longer history, but the first client should not
+            # be asked for 36 months just to receive a one-page diagnosis.
+            start_ts = max(
+                panel["date"].min(), pd.Timestamp(end_ts) - pd.Timedelta(days=DIAGNOSIS_HISTORY_DAYS)
+            )
         if end_ts < start_ts:
             raise DiagnosisDataError("date_end debe ser posterior a date_start")
         panel = panel[(panel["date"] >= start_ts) & (panel["date"] <= end_ts)]
@@ -400,7 +426,7 @@ class DiagnosisService:
                 sku_count=int(
                     metrics.loc[metrics["recoverable_value"] > 0, "product_id"].nunique()
                 ),
-                description="con reabasto inteligente",
+                description="ventas no atendidas por quiebres observados en los últimos 30 días",
             ),
             alerts=self._alerts(critical, metrics),
             recommendations=self._recommendations(critical),

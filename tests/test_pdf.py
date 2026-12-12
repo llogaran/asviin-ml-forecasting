@@ -146,7 +146,7 @@ def test_pdf_copy_singular_plural(report: DiagnosisReport) -> None:
     assert "4 meses" in text
     assert "1 sucursal" in text
     assert "1 SKU crítico" in text
-    assert "1 SKU con reabasto inteligente" in text
+    assert "1 SKU con ventas no atendidas" in text
     assert "2 SKUs de baja rotación" in text
     assert "1 SKU · con reabasto inteligente" not in text
     assert "1 sucursales" not in text

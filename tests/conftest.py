@@ -34,7 +34,7 @@ def _panel_rows() -> list[dict[str, object]]:
                 "cancelled_units": 0.0,
                 "pending_units": 0.0,
                 "stock_on_hand": 10.0,
-                "stockout_flag": 0,
+                "stockout_flag": 1 if day >= N_DAYS - 2 else 0,
                 "promo": 0,
                 "unit_price_mxn": 10.0,
                 "unit_cost_mxn": 4.0,

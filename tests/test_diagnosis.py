@@ -46,9 +46,8 @@ def test_kpis_are_exact(report: DiagnosisReport) -> None:
     assert report.dormant_capital.money.amount == pytest.approx(600.0)
     assert report.dormant_capital.sku_count == 2
 
-    # A projection = 30*(0.7*2+0.3*2)=60 -> shortfall 50 * $10 = $500.
-    # D projection = 90 vs stock 200 -> nothing. B projection 3 vs stock 100.
-    assert report.recoverable_sales.money.amount == pytest.approx(500.0)
+    # A has 2 observed stockout days in the last 30 days: 2 * 2 units * $10 = $40.
+    assert report.recoverable_sales.money.amount == pytest.approx(40.0)
     assert report.recoverable_sales.sku_count == 1
 
 

@@ -43,7 +43,7 @@ const kpis = computed(() => {
     {
       title: 'Ventas recuperables / mes',
       value: summary.value.recoverable_sales?.money?.formatted || '$0.00 MXN',
-      subtitle: 'con reabasto inteligente',
+      subtitle: 'por quiebres de los últimos 30 días',
       icon: 'mdi-trending-up',
       color: 'success',
     },
