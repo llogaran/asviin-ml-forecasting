@@ -217,8 +217,8 @@ async function exportPdf() {
           Ningún producto requiere reabasto esta semana.
         </p>
         <p class="text-caption text-medium-emphasis mt-3 mb-0">
-          Cálculo con reglas de cobertura y rotación (medias móviles de 7, 30 y 90 días).
-          El pronóstico con modelos se activa en la implementación con tu histórico completo.
+          Cálculo con reglas de cobertura y rotación (medias móviles de 7, 30 y 90 días). El
+          pronóstico con modelos se activa en la implementación con tu histórico completo.
         </p>
       </v-card-text>
     </v-card>
