@@ -73,7 +73,7 @@ function askAgent() {
 
 function order(row) {
   notifications.push({
-    text: `Sugerencia registrada: pedir ${Math.round(row.suggested_units)} pzas de ${row.product_name} para ${row.branch_id}.`,
+    text: `Sugerencia registrada: pedir ${Math.ceil(row.suggested_units)} pzas de ${row.product_name} para ${row.branch_id}.`,
     color: 'success',
   })
 }
@@ -200,7 +200,7 @@ async function exportPdf() {
               <td>{{ row.product_name }}</td>
               <td>{{ row.branch_id }}</td>
               <td class="text-right font-weight-bold text-primary">
-                {{ Math.round(row.suggested_units) }}
+                {{ Math.ceil(row.suggested_units) }}
               </td>
               <td class="text-right">
                 {{ row.days_of_cover == null ? '—' : Math.round(row.days_of_cover) }}
@@ -215,6 +215,10 @@ async function exportPdf() {
         </v-table>
         <p v-else class="text-body-2 text-medium-emphasis mb-0">
           Ningún producto requiere reabasto esta semana.
+        </p>
+        <p class="text-caption text-medium-emphasis mt-3 mb-0">
+          Cálculo con reglas de cobertura y rotación (medias móviles de 7, 30 y 90 días).
+          El pronóstico con modelos se activa en la implementación con tu histórico completo.
         </p>
       </v-card-text>
     </v-card>

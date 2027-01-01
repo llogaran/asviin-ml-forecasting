@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import unicodedata
 from difflib import SequenceMatcher
@@ -458,6 +459,11 @@ def _number(value: Any) -> str:
     return f"{float(value):.2f}"
 
 
+def _units(value: Any) -> str:
+    """Format a suggested purchase quantity: whole pieces, rounded up."""
+    return f"{math.ceil(float(value))}"
+
+
 def _clarification(candidates: list[dict[str, Any]], ambiguous: bool) -> str:
     """Ask the user which product they mean, listing up to five candidates."""
     if not candidates:
@@ -492,7 +498,7 @@ def _compose_recommendation(
         f"Para {product['name']} ({product['product_id']}) en {branch['name']} "
         f"({branch['branch_id']}), con un horizonte de {horizon} días y un nivel de "
         f"servicio del {level:.0%}, la cantidad recomendada a pedir es "
-        f"{_number(result['reorder_quantity'])} unidades."
+        f"{_units(result['reorder_quantity'])} unidades."
     )
     detail = (
         f"El punto de pedido es {_number(result['reorder_point'])} unidades, el stock "

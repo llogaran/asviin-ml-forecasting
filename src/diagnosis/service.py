@@ -464,7 +464,7 @@ class DiagnosisService:
                     severity="critical",
                     message=(
                         f"{row['product_name']} se agota {when} — "
-                        f"pide {row['suggested_units']:.0f} pzas hoy"
+                        f"pide {math.ceil(float(row['suggested_units']))} pzas hoy"
                     ),
                     product_id=str(row["product_id"]),
                     branch_id=str(row["branch_id"]),
@@ -495,7 +495,8 @@ class DiagnosisService:
                     product_id=str(row["product_id"]),
                     product_name=str(row["product_name"]),
                     branch_id=str(row["branch_id"]),
-                    suggested_units=round(float(row["suggested_units"]), 2),
+                    # Piezas se compran enteras: siempre hacia arriba.
+                    suggested_units=math.ceil(float(row["suggested_units"])),
                     confidence_pct=int(row["confidence_pct"]),
                     days_of_cover=round(float(cover), 2) if not _missing(cover) else None,
                     unit_price_mxn=round(float(row["price"]), 2),
@@ -523,7 +524,7 @@ class DiagnosisService:
                     title=f"{top['product_name']} en {top['branch_id']}",
                     detail=(
                         f"se agotará {when}. Nivel de servicio: 95%. "
-                        f"Sugerido: pedir {top['suggested_units']:.0f} pzas."
+                        f"Sugerido: pedir {math.ceil(float(top['suggested_units']))} pzas."
                     ),
                 )
             )

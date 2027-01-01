@@ -64,6 +64,55 @@ def test_recommendation_formula(report: DiagnosisReport) -> None:
     assert recommendation.unit_price_mxn == pytest.approx(10.0)
 
 
+def test_suggested_units_round_up_to_whole_pieces(tmp_path: Path) -> None:
+    """Piezas sugeridas se compran enteras: 37.5 -> 38 (nunca 37.5)."""
+
+    data_dir = tmp_path / "data"
+    processed = data_dir / "processed"
+    processed.mkdir(parents=True)
+    rows = []
+    for day in range(120):
+        rows.append(
+            {
+                "date": pd.Timestamp("2026-08-01") + pd.Timedelta(days=day),
+                "business_id": "BIZ-001",
+                "branch_id": "B-01",
+                "product_id": "P-X",
+                "category": "Herramientas",
+                "unit": "pza",
+                "units_sold": 2.5,
+                "revenue_mxn": 25.0,
+                "cost_mxn": 10.0,
+                "cancelled_units": 0.0,
+                "pending_units": 0.0,
+                "stock_on_hand": 10.0,
+                "stockout_flag": 1 if day >= 118 else 0,
+                "promo": 0,
+                "unit_price_mxn": 10.0,
+                "unit_cost_mxn": 4.0,
+                "lead_time_days": 5,
+                "demand_pattern": "smooth",
+                "abc_class": "A",
+            }
+        )
+    pd.DataFrame(rows).to_csv(processed / "demand_daily.csv", index=False)
+    raw = data_dir / "raw"
+    raw.mkdir()
+    pd.DataFrame({"product_id": ["P-X"], "name": ["Tornillo"]}).to_csv(
+        raw / "products.csv", index=False
+    )
+
+    report = DiagnosisService(data_dir=data_dir, artifacts_dir=data_dir).report(
+        business_name="Prueba"
+    )
+    (recommendation,) = report.recommendations
+    # 2.5 unidades/día * (5 lead + 7 seguridad + 7 extra) - 10 stock = 37.5
+    assert recommendation.suggested_units == 38
+    assert isinstance(recommendation.suggested_units, int)
+    assert "pedir 38 pzas" in report.findings[0].detail
+    assert any("pide 38 pzas" in alert.message for alert in report.alerts)
+
+
 def test_findings_and_alerts(report: DiagnosisReport) -> None:
     assert [finding.order for finding in report.findings] == [1, 2, 3]
     assert "se agotará en 5 días" in report.findings[0].detail

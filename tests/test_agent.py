@@ -177,7 +177,9 @@ def test_recommendation_intent_returns_reorder_quantity(stub: StubForecaster) ->
     assert result["data"]["reorder_quantity"] == 12.34
     assert result["data"]["horizon_days"] == 30
     assert result["data"]["branch_id"] == "B-02"  # highest-volume default branch
-    assert "12.34" in result["answer"]
+    # 12.34 piezas se redondean hacia arriba: la respuesta pide 13, no 12.34.
+    assert "13 unidades" in result["answer"]
+    assert "12.34" not in result["answer"]
     assert "stub-1.0.0" in result["answer"]
     assert "probabilístico" in result["answer"]
     assert "No indicaste sucursal" in result["answer"]
@@ -306,7 +308,7 @@ def test_llm_failure_falls_back_to_offline(
     result = answer("¿Cuánto debo pedir de la tarima?", stub)
     assert result["mode"] == "offline_fallback"
     assert result["data"]["reorder_quantity"] == 12.34
-    assert "12.34" in result["answer"]
+    assert "13 unidades" in result["answer"]
 
 
 def test_empty_question_is_rejected(stub: StubForecaster) -> None:

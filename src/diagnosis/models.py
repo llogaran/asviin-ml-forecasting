@@ -71,7 +71,8 @@ class DiagnosisRecommendation(BaseModel):
     product_id: str = Field(min_length=1)
     product_name: str = Field(min_length=1)
     branch_id: str = Field(min_length=1)
-    suggested_units: float = Field(gt=0)
+    # Unidades/piezas: siempre enteras (se redondean hacia arriba al calcular).
+    suggested_units: int = Field(gt=0)
     confidence_pct: int = Field(ge=0, le=100)
     days_of_cover: float | None = None
     unit_price_mxn: float = Field(ge=0)
